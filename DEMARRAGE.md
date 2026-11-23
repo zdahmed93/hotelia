@@ -77,7 +77,7 @@ Ouvre `.env` et remplis au minimum :
 | `MISTRAL_API_KEY`, `GROQ_API_KEY`, `GOOGLE_API_KEY` | tes 3 clés de l'étape 2 |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | clés Langfuse (laisse `LANGFUSE_HOST=https://cloud.langfuse.com`) |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | deux valeurs différentes générées avec `openssl rand -base64 48` (Mac/Linux, ou Git Bash sous Windows) |
-| `EXPO_PUBLIC_API_URL` | `http://<IP-de-ton-PC>:4000` — IP sur Mac : `ipconfig getifaddr en0` ; Windows : `ipconfig` (« Adresse IPv4 ») |
+| `EXPO_PUBLIC_API_URL` | **laisse vide** : l'app mobile trouve seule l'adresse de ton PC, quel que soit le réseau (voir étape 7) |
 
 Le reste (Web Push, déploiement, AWS) se remplit plus tard, quand la phase concernée le demande.
 `.env` n'est jamais commité (`.gitignore`) et Claude Code n'a pas le droit de le lire
@@ -132,8 +132,17 @@ Sous-agents : `llm-platform-engineer` · `mobile-expo-specialist` · `eval-desig
 
 1. PC et iPhone sur le **même Wi-Fi** ; `pnpm dev` puis `pnpm mobile`.
 2. Scanne le QR code affiché avec l'**appareil photo** de l'iPhone → l'app s'ouvre dans Expo Go.
-3. Si l'app ne trouve pas l'API : vérifie `EXPO_PUBLIC_API_URL` (IP du PC, pas `localhost`) et
-   autorise Node dans le pare-feu.
+3. **Où que tu sois** (domicile, bureau de l'ESN, chez un client) :
+
+   | Situation | Que faire |
+   |---|---|
+   | Wi-Fi perso (domicile) | rien : l'app déduit seule l'adresse de ton PC |
+   | Wi-Fi d'entreprise qui isole les appareils (l'app ne trouve pas l'API) | `pnpm mobile:tunnel` (Expo en tunnel + tunnel Cloudflare gratuit vers l'API) |
+   | Réseau bloqué ou instable | active le **partage de connexion de l'iPhone** et connecte le PC dessus : même réseau garanti |
+   | **Démo chez le client** | ne dépends pas du réseau local : utilise la **version en ligne** (phase 15), active le mode `replay` depuis l'écran admin, garde le partage de connexion en secours et la vidéo en dernier recours |
+
+   L'écran « Diagnostic » de l'app affiche l'adresse de l'API utilisée et teste la connexion.
+   Autorise aussi Node dans le pare-feu du PC si macOS le demande.
 4. **Notifications** : Expo Go ne reçoit pas de notifications push distantes (depuis le SDK 53) ;
    l'app affiche des notifications locales. Pour le vrai push sur iPhone, utilise la **PWA** :
    ouvre l'app web dans **Safari** → bouton **Partager** → **Sur l'écran d'accueil**, ouvre-la

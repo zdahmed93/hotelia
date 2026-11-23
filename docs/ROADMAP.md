@@ -83,6 +83,13 @@ faite, la même conversation marche sur AgentCore (`mixed`) sans changement de c
 - [ ] `apps/mobile` : Expo + Expo Router + NativeWind, TypeScript strict
 - [ ] **Configuration monorepo Metro + pnpm en premier** (résolution des paquets du workspace,
       une seule copie de React), vérifiée avant tout écran
+- [ ] URL de l'API résolue automatiquement, sans IP à saisir : 1) `EXPO_PUBLIC_API_URL` si
+      définie ; 2) sinon, en développement, l'IP du PC déduite de l'adresse du serveur Expo
+      (`Constants.expoConfig.hostUri`) ; écran « Diagnostic » qui affiche l'URL utilisée et teste
+      `/health`
+- [ ] Script `pnpm mobile:tunnel` pour les réseaux qui isolent les appareils (Wi-Fi d'entreprise) :
+      Expo en mode `--tunnel` + tunnel Cloudflare gratuit vers l'API (`cloudflared tunnel --url
+      http://localhost:4000`), l'URL publique obtenue étant injectée dans `EXPO_PUBLIC_API_URL`
 - [ ] Connexion JWT, tokens dans `expo-secure-store`, rafraîchissement automatique
 - [ ] Client d'API partagé (`packages/api-client`) + TanStack Query
 - [ ] Écrans : assistant procédures en streaming (1.1), file de validation (6.3), avis (2.2)
@@ -201,6 +208,9 @@ en mode avion, Nadia dicte un rapport vocal, il part au retour du réseau sans d
       TestFlight (compte Apple Developer) pour une app iOS autonome
 - [ ] Profil `free` en ligne (ou `mixed` si crédits AWS), limiteur de débit actif, comptes de démo
 - [ ] Jeu de réponses enregistrées (`replay`) pour une démo garantie même sans réseau ni quota
+- [ ] Mode « démo client » documenté : app mobile et web pointées sur la version en ligne,
+      `LLM_RECORD_MODE=replay` activable depuis l'écran admin, partage de connexion de l'iPhone
+      comme réseau de secours, vidéo de 3 minutes en dernier recours
 - [ ] Vidéo de 3 minutes : RAG sur l'iPhone → rapport vocal → notification et avis validé →
       surbooking animé dans la salle de contrôle → bascule de fournisseur en direct →
       question à l'hôtel depuis Claude Desktop → démo d'attaque

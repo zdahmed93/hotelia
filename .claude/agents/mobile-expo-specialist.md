@@ -17,6 +17,11 @@ Hard constraints:
 - The app must also start on Android without platform-specific forks.
 - Metro + pnpm monorepo: make workspace packages resolve and keep a single copy of React. If a
   native dependency fights pnpm, use `node-linker=hoisted` for the mobile app rather than hacks.
+- The developer moves between networks (home, office, client site): never hard-code an IP.
+  Resolve the API URL as `EXPO_PUBLIC_API_URL` if set, otherwise derive the PC's address from
+  `Constants.expoConfig.hostUri` in development; provide `pnpm mobile:tunnel` (Expo `--tunnel` +
+  a free Cloudflare quick tunnel to the API) for corporate Wi-Fi with client isolation, and a
+  Diagnostic screen showing the URL in use.
 - Use only `packages/api-client` (generated from the NestJS OpenAPI) and TanStack Query for
   data; never hand-write `fetch` calls to the API, never put an LLM key or any secret in the app
   (`EXPO_PUBLIC_*` variables are public).

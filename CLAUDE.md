@@ -217,6 +217,10 @@ Un seul rôle : `LLM_AGENT=groq:openai/gpt-oss-120b pnpm dev`.
 - À partir de la phase 5, une fonctionnalité marquée 📱 dans la SPEC n'est finie que lorsqu'elle
   marche sur le web **et** sur le mobile.
 - Mobile : tester chaque écran sur l'iPhone (Expo Go).
+- Mobile : le développeur change de réseau (domicile, bureau de l'ESN, client) : **jamais d'IP
+  en dur**. URL de l'API résolue dans cet ordre : `EXPO_PUBLIC_API_URL` si définie, sinon IP du
+  PC déduite de `Constants.expoConfig.hostUri` en développement ; `pnpm mobile:tunnel` pour les
+  Wi-Fi d'entreprise qui isolent les appareils.
 - **Notifications (règle vérifiée)** : depuis le SDK 53, Expo Go ne reçoit plus de
   notifications push distantes, et une app iOS qui en reçoit exige un compte Apple Developer
   payant. Donc, gratuitement : **sur iPhone**, l'app Expo affiche des **notifications locales**
