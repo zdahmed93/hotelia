@@ -95,17 +95,19 @@ Le reste (Web Push, déploiement, AWS) se remplit plus tard, quand la phase conc
      (la commande `/agents` n'existe plus : demande plutôt « Liste les sous-agents disponibles
      dans ce projet » pour voir les 8 sous-agents).
    Si Playwright demande un navigateur : `npx playwright install chromium`.
-4. Colle ce premier message :
+4. Tape `/preflight 0` et attends la liste « prêt / à corriger ».
+5. Si tout est prêt, colle ce message (remplace le SDK par celui affiché dans Expo Go) :
 
-   > Lis CLAUDE.md, docs/FONCTIONNALITES.md, docs/SPEC.md, docs/ROADMAP.md,
-   > docs/GRATUITE.md et docs/adr/0001-llm-multi-fournisseur.md. Pose-moi d'abord les questions
-   > qui te manquent (clés que j'ai configurées, version d'Expo Go installée sur mon iPhone).
-   > Ensuite, lance /phase 0. La couche packages/llm est la fondation de tout le reste : confie-la
-   > au sous-agent llm-platform-engineer, vérifie avec Context7 les identifiants de modèles
-   > gratuits actuels, et teste la bascule entre fournisseurs.
+   > Lance /phase 0. La couche packages/llm est la fondation de tout le reste : confie-la au
+   > sous-agent llm-platform-engineer, vérifie avec Context7 les identifiants de modèles gratuits
+   > actuels, et teste la bascule entre fournisseurs. Les fournisseurs sans clé doivent être
+   > ignorés dans les chaînes de bascule, avec un avertissement dans llm:check. Pour le traçage,
+   > suis la documentation officielle de Langfuse pour LangChain.js et LangGraph.js, consultée via
+   > Context7, et branche-le uniquement dans packages/llm/src/tracing.ts. Mes clés configurées :
+   > Mistral, Groq, Google, OpenRouter, Langfuse Cloud (région EU). Expo Go sur mon iPhone : SDK XX.
 
-5. Relis le **plan** qu'il propose et valide-le (reste en mode plan avec `Shift+Tab` tant qu'il
-   n'est pas validé).
+6. Relis le plan qu'il propose, crée toi-même la branche qu'il suggère
+   (`git switch -c phase/00-foundations`), puis réponds « Plan validé, branche créée, vas-y ».
 
 ---
 
