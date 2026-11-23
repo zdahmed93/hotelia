@@ -246,7 +246,8 @@ Un seul rôle : `LLM_AGENT=groq:openai/gpt-oss-120b pnpm dev`.
 | `acceptance-verifier` | fin de chaque phase, avec son numéro | non |
 | `docs-writer` | README bilingue, ADR, schémas, fin de phase et phase 15 | oui (docs) |
 
-La commande `/phase N` enchaîne ces sous-agents dans le bon ordre.
+La commande `/phase N` enchaîne ces sous-agents dans le bon ordre. La commande `/preflight N`
+vérifie l'environnement et la cohérence du kit avant une phase, sans rien modifier.
 
 ## Serveurs MCP pour le développement (`.mcp.json`)
 - **Context7** : avant d'utiliser l'API d'une librairie (Expo, React Native, Next.js, NestJS,

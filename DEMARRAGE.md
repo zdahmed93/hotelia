@@ -91,7 +91,9 @@ Le reste (Web Push, déploiement, AWS) se remplit plus tard, quand la phase conc
 2. Il te propose d'activer les serveurs MCP du projet **Playwright** et **Context7** : accepte.
 3. Vérifie :
    - `/mcp` → `playwright` et `context7` sont connectés ;
-   - `/agents` → les 8 sous-agents sont listés.
+   - tape `/` : les commandes du kit `/preflight`, `/phase`, `/review` et `/eval` apparaissent
+     (la commande `/agents` n'existe plus : demande plutôt « Liste les sous-agents disponibles
+     dans ce projet » pour voir les 8 sous-agents).
    Si Playwright demande un navigateur : `npx playwright install chromium`.
 4. Colle ce premier message :
 
@@ -112,12 +114,13 @@ Le reste (Web Push, déploiement, AWS) se remplit plus tard, quand la phase conc
 - Une phase = une session : à la fin, `acceptance-verifier` doit annoncer « Phase N: ready ».
 - Fais les vérifications manuelles qu'il liste (notamment sur l'iPhone), puis merge la PR de la
   phase sur GitHub.
-- `/clear`, puis `/phase N+1`.
+- `/clear`, puis `/preflight N+1` et, si tout est « prêt », `/phase N+1`.
 - Ordre conseillé : **0 → 1 → 2 → 3 → 4 → 15** (démo en ligne), puis les ➕ (5, 6, 7, 11, 13 et
   le rapport vocal de la phase 9), puis les 🎁.
 
 | Commande | Ce qu'elle fait |
 |---|---|
+| `/preflight N` | contrôle préalable sans rien modifier : outils, Docker, GitHub, quotas LLM, cohérence du kit pour la phase N — à lancer avant chaque phase, après un changement de machine ou de réseau, et avant une démo |
 | `/phase N` | plan → implémentation avec les sous-agents → relecture → vérification → README |
 | `/review` | relecture du code, de la sécurité et des écrans avant un commit important |
 | `/eval <fonctionnalité>` | évals d'un agent (ex. `/eval 2.3 surbooking`) |
