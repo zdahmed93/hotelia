@@ -1,0 +1,28 @@
+---
+description: Démarre une phase de la roadmap (plan d'abord, puis implémentation avec les sous-agents)
+argument-hint: <numéro de phase>
+---
+
+Nous travaillons sur la **phase $ARGUMENTS** de @docs/ROADMAP.md, dans le cadre de @docs/SPEC.md
+et des scénarios de @docs/FONCTIONNALITES.md (les numéros entre crochets de la phase renvoient
+aux fonctionnalités).
+
+1. Relis CLAUDE.md, la phase $ARGUMENTS et le code existant concerné. Vérifie avec Context7 la
+   documentation à jour des librairies que la phase utilise.
+2. Propose un plan court : fichiers à créer ou modifier, ordre, tests et évals prévus, **quels
+   sous-agents tu vas utiliser et pour quoi** (voir « Sous-agents » dans CLAUDE.md), questions
+   ouvertes. **Attends ma validation avant d'écrire du code.**
+3. Une fois validé, implémente en TDD par petits incréments, avec un commit conventionnel (en
+   anglais) à chaque incrément stable. Délègue :
+   - tout ce qui touche `packages/llm` → `llm-platform-engineer` ;
+   - tout ce qui touche `apps/mobile` → `mobile-expo-specialist` ;
+   - les évals des agents de la phase → `eval-designer`.
+4. Avant de conclure :
+   - `code-reviewer` sur le diff de la phase, puis `security-tester` si la phase touche un agent,
+     un outil MCP, un prompt ou une entrée externe (avis, PDF, photo, voix) ; corrige ce qu'ils
+     trouvent ;
+   - `ui-checker` si la phase a modifié des écrans web ;
+   - `acceptance-verifier` avec le numéro de phase ; corrige jusqu'à « ready ».
+5. Coche alors les cases de la phase dans la ROADMAP, demande à `docs-writer` de mettre à jour
+   le README, et résume : ce qui est fait, ce que je dois vérifier à la main (notamment sur
+   l'iPhone avec Expo Go), ce qui reste.
