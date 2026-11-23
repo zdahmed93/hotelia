@@ -20,8 +20,13 @@ Faisabilité gratuite, offres et limites vérifiées : @docs/GRATUITE.md
   **bilingue français + anglais** (sous-agent `docs-writer`).
 - **Repo GitHub privé** jusqu'à la phase 15 ; il sera rendu public une fois l'historique et le
   README propres. Ne jamais changer la visibilité du repo toi-même.
-- Commits conventionnels en anglais (`feat(rag): add hybrid search`), une branche et une PR
-  par phase (`phase/02-procedures-assistant`).
+- **Git : c'est le développeur qui commite, jamais toi.** Ne lance jamais `git add`, `commit`,
+  `push`, `merge`, `rebase`, `reset`, `checkout`, `switch`, `restore`, `stash`, ni `gh pr` (c'est
+  aussi bloqué dans `.claude/settings.json`). À chaque incrément stable, arrête-toi et propose :
+  la liste des fichiers modifiés et un message de commit conventionnel en anglais
+  (`feat(rag): add hybrid search`). Le développeur relit (`git diff`) et commite lui-même. Une
+  branche et une PR par phase (`phase/02-procedures-assistant`), créées par le développeur : tu
+  proposes le nom de branche, le titre et la description de la PR.
 
 ## Règles non négociables
 - **Données 100 % fictives**, générées par `packages/fixtures`. Jamais de vraies données Accor,
@@ -231,7 +236,8 @@ Un seul rôle : `LLM_AGENT=groq:openai/gpt-oss-120b pnpm dev`.
 - Mobile : la configuration Metro pour le monorepo pnpm se fait et se vérifie avant tout écran ;
   si un paquet natif pose problème avec pnpm, préférer `node-linker=hoisted` pour
   `apps/mobile` plutôt que de bricoler.
-- Petits commits conventionnels (`feat(llm): ...`). Une PR par phase.
+- Petits incréments, chacun avec un message de commit conventionnel proposé (`feat(llm): ...`),
+  commité par le développeur. Une PR par phase, ouverte et fusionnée par le développeur.
 - Décisions d'architecture notables : un ADR court dans `docs/adr/`.
 
 ## Sous-agents (`.claude/agents/`)

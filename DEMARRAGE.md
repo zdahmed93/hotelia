@@ -111,6 +111,12 @@ Le reste (Web Push, déploiement, AWS) se remplit plus tard, quand la phase conc
 
 ## Étape 6 — Avancer phase par phase
 
+- **C'est toi qui commites.** Claude Code n'a pas le droit de lancer `git add`, `commit`, `push`
+  ni d'ouvrir de PR (bloqué dans `.claude/settings.json`). Au début de la phase, crée la branche
+  qu'il propose : `git switch -c phase/NN-nom-court`. À chaque incrément, il s'arrête avec la liste
+  des fichiers et un message de commit : relis avec `git diff`, puis
+  `git add -A && git commit -m "<message proposé>"`. En fin de phase : `git push -u origin HEAD`,
+  puis `gh pr create` avec le titre et la description qu'il propose.
 - Une phase = une session : à la fin, `acceptance-verifier` doit annoncer « Phase N: ready ».
 - Fais les vérifications manuelles qu'il liste (notamment sur l'iPhone), puis merge la PR de la
   phase sur GitHub.

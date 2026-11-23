@@ -13,9 +13,12 @@ aux fonctionnalités).
    documentation à jour des librairies que la phase utilise.
 2. Propose un plan court : fichiers à créer ou modifier, ordre, tests et évals prévus, **quels
    sous-agents tu vas utiliser et pour quoi** (voir « Sous-agents » dans CLAUDE.md), questions
-   ouvertes. **Attends ma validation avant d'écrire du code.**
-3. Une fois validé, implémente en TDD par petits incréments, avec un commit conventionnel (en
-   anglais) à chaque incrément stable. Délègue :
+   ouvertes, et le nom de branche à créer (`phase/NN-nom-court`). **Attends ma validation avant
+   d'écrire du code** ; c'est moi qui crée la branche.
+3. Une fois validé, implémente en TDD par petits incréments. À chaque incrément stable,
+   **arrête-toi** : liste les fichiers modifiés et propose un message de commit conventionnel en
+   anglais ; je relis et je commite moi-même. Ne lance jamais `git add`, `commit` ni `push`.
+   Délègue :
    - tout ce qui touche `packages/llm` → `llm-platform-engineer` ;
    - tout ce qui touche `apps/mobile` → `mobile-expo-specialist` ;
    - les évals des agents de la phase → `eval-designer`.
@@ -26,5 +29,6 @@ aux fonctionnalités).
    - `ui-checker` si la phase a modifié des écrans web ;
    - `acceptance-verifier` avec le numéro de phase ; corrige jusqu'à « ready ».
 5. Coche alors les cases de la phase dans la ROADMAP, demande à `docs-writer` de mettre à jour
-   le README, et résume : ce qui est fait, ce que je dois vérifier à la main (notamment sur
+   le README, propose le titre et la description de la PR (que j'ouvre moi-même), et résume :
+   ce qui est fait, ce que je dois vérifier à la main (notamment sur
    l'iPhone avec Expo Go), ce qui reste.
