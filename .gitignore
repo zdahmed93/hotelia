@@ -32,40 +32,6 @@ test-results/
 
 .DS_Store
 
-node_modules/
-.pnpm-store/
-dist/
-build/
-.next/
-.turbo/
-coverage/
-cdk.out/
-playwright-report/
-
-# Expo / React Native
-.expo/
-apps/mobile/android/
-apps/mobile/ios/
-*.apk
-*.aab
-*.jks
-*.keystore
-test-results/
-
-# Secrets
-.env
-.env.*
-!.env.example
-
-# Réponses LLM enregistrées localement (rejouables) : à committer seulement celles de la démo
-.llm-recordings/*
-!.llm-recordings/demo/
-
-# Claude Code : réglages personnels
-.claude/settings.local.json
-
-.DS_Store
-
 # Logs et fichiers locaux
 *.log
 .vercel/
