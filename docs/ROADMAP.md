@@ -69,6 +69,8 @@ Légende : ⭐ indispensable · ➕ fortement recommandé · 🎁 bonus
 ## Phase 3 — Avis clients + file de validation [2.2, 6.3] ⭐
 - [ ] Agent avis : sujet, sentiment, réponse au ton de la marque
 - [ ] File de validation unique (approuver / modifier / rejeter), historique, diff
+- [ ] *Reporté de la phase 0* : les actions de validation revérifient en base le rôle et
+      `disabledAt` de l'utilisateur (le jeton d'accès peut avoir jusqu'à 15 min)
 **Acceptation** : aucune réponse n'est « publiée » sans clic du GM ; évals de ton par marque.
 
 ## Phase 4 — Serveur MCP + orchestrateur [5.2, 6.1] ⭐ (+ AgentCore en option)
@@ -132,6 +134,8 @@ test d'avis ; la notation des quiz est stable (même réponse → même note à 
 - [ ] Déclencheurs `schedule.daily`, `review.created`, `stock.belowThreshold`, `weather.forecast`, `occupancy.over100`
 - [ ] Agent briefing + mots d'accueil ; Web Push sur la PWA + notification locale programmée
       dans l'app mobile
+- [ ] *Reporté de la phase 0* : purge planifiée des jetons de rafraîchissement expirés ;
+      limiteur LLM atomique dans Redis (vérification + incrément), partagé entre API et worker
 **Acceptation** : chaque déclencheur produit une proposition dans la file, jamais une action ;
 pas de doublon ; la notification de 7 h arrive sur le téléphone.
 
@@ -182,6 +186,8 @@ accès aux données d'un autre hôtel.
 - [ ] `pnpm evals:smoke` bloquant en CI (ou rejeu), évals complètes en local, `pnpm evals:bench`
       sur `free`, `local` et `mixed` si disponible
 - [ ] Écran admin « Modèles »
+- [ ] *Reporté de la phase 0* : le masquage PII couvre aussi les traces Langfuse et les réponses
+      enregistrées (`.llm-recordings/demo/`), pas seulement les entrées des LLM
 **Acceptation** : économies affichées sur un jeu de 200 requêtes rejouées ; 100 % des attaques
 du catalogue bloquées.
 
@@ -208,6 +214,17 @@ en mode avion, Nadia dicte un rapport vocal, il part au retour du réseau sans d
       Expo Go sur iPhone ou Android ; APK Android via EAS Build ; à défaut, la PWA. *Option payante* :
       TestFlight (compte Apple Developer) pour une app iOS autonome
 - [ ] Profil `free` en ligne (ou `mixed` si crédits AWS), limiteur de débit actif, comptes de démo
+- [ ] *Reporté de la phase 0 (sécurité, revue de fin de phase)* :
+  - IP réelle du client derrière Vercel et Caddy : en-tête d'IP signé par un secret partagé
+    (posé par le web) ou limiteur de `/auth/*` dans Caddy ; tester les deux chemins (web via
+    Vercel, mobile en direct) ; `API_TRUST_PROXY` seul ne convient pas aux deux
+  - limite de connexion par compte toutes IP confondues, regroupement IPv6 par /64, compteurs
+    du limiteur dans Redis
+  - cookie `Secure` et `/docs` fermé sans dépendre de `NODE_ENV` (variables explicites
+    exigées en production), API liée à l'interface voulue
+  - `DEMO_PASSWORD` obligatoire et non par défaut en production ; compte admin de démo en
+    lecture seule et plafond d'appels LLM par compte
+  - CSP complète avec nonces pour les scripts
 - [ ] Jeu de réponses enregistrées (`replay`) pour une démo garantie même sans réseau ni quota
 - [ ] Mode « démo client » documenté : app mobile et web pointées sur la version en ligne,
       `LLM_RECORD_MODE=replay` activable depuis l'écran admin, partage de connexion de l'iPhone

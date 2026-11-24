@@ -44,6 +44,24 @@ describe('provider SDK boundary', () => {
   });
 });
 
+describe('dynamic imports', () => {
+  it('rejects a dynamic import of a provider SDK or tracing library outside their file', async () => {
+    const code = "export const load = () => import('@langchain/aws');\n";
+    const [result] = await eslint.lintText(code, {
+      filePath: path.join(repoRoot, 'packages/agents/src/review.ts'),
+    });
+    expect(result?.messages.map((m) => m.ruleId)).toContain('no-restricted-syntax');
+  });
+
+  it('allows it inside packages/llm/src/providers', async () => {
+    const code = "export const load = () => import('@langchain/aws');\n";
+    const [result] = await eslint.lintText(code, {
+      filePath: path.join(repoRoot, 'packages/llm/src/providers/bedrock.ts'),
+    });
+    expect(result?.messages.map((m) => m.ruleId)).not.toContain('no-restricted-syntax');
+  });
+});
+
 describe('tracing boundary', () => {
   it('rejects Langfuse and OpenTelemetry outside packages/llm/src/tracing.ts', async () => {
     expect(await restrictedImports(tracingImport, 'apps/api/src/main.ts')).toHaveLength(1);

@@ -46,8 +46,28 @@ const llmLayer = {
     'Client apps never call an LLM: every AI call goes through the API (@hotelia/api-client).',
 };
 
-/** @param {...{ group: string[]; message: string }} patterns */
+/**
+ * Static imports (no-restricted-imports) and dynamic `import('…')` (no-restricted-syntax) with
+ * the same patterns, so a lazy import cannot slip past a boundary.
+ * @param {...{ group: string[]; message: string }} patterns
+ */
 const restrict = (...patterns) => ['error', { patterns }];
+
+/** @param {string} glob */
+const globToRegex = (glob) =>
+  glob
+    .split('*')
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\//g, '\\/'))
+    .join('.*');
+
+/** @param {...{ group: string[]; message: string }} patterns */
+const restrictDynamic = (...patterns) => [
+  'error',
+  ...patterns.map(({ group, message }) => ({
+    selector: `ImportExpression[source.value=/^(${group.map(globToRegex).join('|')})(\\/.*)?$/]`,
+    message,
+  })),
+];
 
 export default defineConfig(
   globalIgnores([
@@ -77,6 +97,7 @@ export default defineConfig(
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
       'no-restricted-imports': restrict(providerSdks, tracingLibs),
+      'no-restricted-syntax': restrictDynamic(providerSdks, tracingLibs),
     },
   },
   {
@@ -92,15 +113,24 @@ export default defineConfig(
   },
   {
     files: ['packages/llm/src/providers/**'],
-    rules: { 'no-restricted-imports': restrict(tracingLibs) },
+    rules: {
+      'no-restricted-imports': restrict(tracingLibs),
+      'no-restricted-syntax': restrictDynamic(tracingLibs),
+    },
   },
   {
     files: ['packages/llm/src/tracing.ts'],
-    rules: { 'no-restricted-imports': restrict(providerSdks) },
+    rules: {
+      'no-restricted-imports': restrict(providerSdks),
+      'no-restricted-syntax': restrictDynamic(providerSdks),
+    },
   },
   {
     files: ['apps/web/**', 'apps/mobile/**'],
-    rules: { 'no-restricted-imports': restrict(providerSdks, tracingLibs, llmLayer) },
+    rules: {
+      'no-restricted-imports': restrict(providerSdks, tracingLibs, llmLayer),
+      'no-restricted-syntax': restrictDynamic(providerSdks, tracingLibs, llmLayer),
+    },
   },
   prettier,
 );
