@@ -12,31 +12,31 @@ Légende : ⭐ indispensable · ➕ fortement recommandé · 🎁 bonus
 « Interfaces ») est livrée **sur le web et sur le mobile** dans la même phase.
 
 ## Phase 0 — Fondations + couche LLM multi-fournisseur ⭐
-- [ ] Monorepo pnpm + Turborepo, TS strict, ESLint, Prettier, Vitest
-- [ ] `docker-compose.yml` : Postgres, Qdrant, Redis, Mailpit ; profil optionnel
+- [x] Monorepo pnpm + Turborepo, TS strict, ESLint, Prettier, Vitest
+- [x] `docker-compose.yml` : Postgres, Qdrant, Redis, Mailpit ; profil optionnel
       `observability` (Langfuse auto-hébergé) ; par défaut, Langfuse Cloud (Hobby). Ollama
       tourne nativement sur le Mac, hors Docker (`OLLAMA_BASE_URL`)
-- [ ] `.env.example` → `.env`, validation Zod de la config au démarrage
-- [ ] `packages/llm` selon l'ADR 0001 :
-  - [ ] registre + fournisseurs `mistral`, `groq`, `google`, `openrouter`, `ollama`, `fake`
+- [x] `.env.example` → `.env`, validation Zod de la config au démarrage
+- [x] `packages/llm` selon l'ADR 0001 :
+  - [x] registre + fournisseurs `mistral`, `groq`, `google`, `openrouter`, `ollama`, `fake`
         (+ `bedrock`, qui ne doit rien exiger tant qu'il n'est pas sélectionné)
-  - [ ] `getChatModel(role)` / `getEmbeddings()` / `getReranker()` / `getTranscriber()`,
+  - [x] `getChatModel(role)` / `getEmbeddings()` / `getReranker()` / `getTranscriber()`,
         profils `free` (défaut), `local`, `mixed`, `bedrock`
-  - [ ] vérification des capacités par rôle au démarrage, erreur claire si une clé manque
-  - [ ] limiteur de débit par fournisseur + compteur de quota
-  - [ ] retry + chaînes de fallback entre fournisseurs gratuits, tracing Langfuse tagué
-  - [ ] mode enregistrement / rejeu (`LLM_RECORD_MODE`)
-  - [ ] helper de sortie structurée Zod identique quel que soit le fournisseur
-  - [ ] test de contrat commun à tous les fournisseurs (appel simple, outil, sortie structurée, streaming)
-  - [ ] règle ESLint `no-restricted-imports` : SDK de fournisseurs interdits hors `packages/llm/src/providers`
-- [ ] `pnpm llm:check` : pour chaque rôle, fournisseur résolu, clé présente, appel test, quota restant
-- [ ] Drizzle ORM : schéma initial (utilisateurs, hôtels, rôles, jetons de rafraîchissement),
+  - [x] vérification des capacités par rôle au démarrage, erreur claire si une clé manque
+  - [x] limiteur de débit par fournisseur + compteur de quota
+  - [x] retry + chaînes de fallback entre fournisseurs gratuits, tracing Langfuse tagué
+  - [x] mode enregistrement / rejeu (`LLM_RECORD_MODE`)
+  - [x] helper de sortie structurée Zod identique quel que soit le fournisseur
+  - [x] test de contrat commun à tous les fournisseurs (appel simple, outil, sortie structurée, streaming)
+  - [x] règle ESLint `no-restricted-imports` : SDK de fournisseurs interdits hors `packages/llm/src/providers`
+- [x] `pnpm llm:check` : pour chaque rôle, fournisseur résolu, clé présente, appel test, quota restant
+- [x] Drizzle ORM : schéma initial (utilisateurs, hôtels, rôles, jetons de rafraîchissement),
       migrations `drizzle-kit`, seed des comptes de démo
-- [ ] API NestJS : authentification JWT maison (access token court + refresh token, mots de
+- [x] API NestJS : authentification JWT maison (access token court + refresh token, mots de
       passe hachés argon2), garde de rôles, 4 comptes de démo (staff, gm, owner, admin)
-- [ ] OpenAPI généré + `packages/api-client` typé (openapi-typescript + openapi-fetch)
-- [ ] Squelette web : Next.js + Tailwind + shadcn/ui + TanStack Query, écran de connexion
-- [ ] CI GitHub Actions : lint, typecheck, tests (fournisseur `fake`, aucun appel réseau)
+- [x] OpenAPI généré + `packages/api-client` typé (openapi-typescript + openapi-fetch)
+- [x] Squelette web : Next.js + Tailwind + shadcn/ui + TanStack Query, écran de connexion
+- [x] CI GitHub Actions : lint, typecheck, tests (fournisseur `fake`, aucun appel réseau)
 **Acceptation** :
 - `LLM_PROFILE=free pnpm llm:check` passe pour les 7 rôles ;
 - un test simule un 429 et vérifie la bascule vers le fournisseur suivant ;
