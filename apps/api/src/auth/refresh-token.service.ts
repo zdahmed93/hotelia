@@ -43,11 +43,18 @@ export class RefreshTokenService {
 
       if (!claimed) {
         const [known] = await tx
-          .select({ familyId: refreshTokens.familyId })
+          .select({
+            familyId: refreshTokens.familyId,
+            revokedAt: refreshTokens.revokedAt,
+            replacedById: refreshTokens.replacedById,
+          })
           .from(refreshTokens)
           .where(eq(refreshTokens.tokenHash, this.hash(token)));
-        // A known but already revoked token: replay after rotation → revoke the family.
-        if (known) await this.revokeFamilyIn(tx, known.familyId);
+        // A known but already revoked token: replay after rotation → revoke the family,
+        // unless it was rotated a moment ago (concurrent refresh from the same client).
+        if (known && !this.isConcurrentDuplicate(known)) {
+          await this.revokeFamilyIn(tx, known.familyId);
+        }
         return { status: 'invalid' } as const;
       }
       if (claimed.expiresAt.getTime() <= Date.now()) return { status: 'invalid' } as const;
@@ -99,6 +106,11 @@ export class RefreshTokenService {
       .update(refreshTokens)
       .set({ revokedAt: sql`now()` })
       .where(and(eq(refreshTokens.familyId, familyId), isNull(refreshTokens.revokedAt)));
+  }
+
+  private isConcurrentDuplicate(token: { revokedAt: Date | null; replacedById: string | null }) {
+    if (!token.revokedAt || !token.replacedById) return false;
+    return Date.now() - token.revokedAt.getTime() < this.config.refreshReuseGraceSeconds * 1000;
   }
 
   private hash(token: string): string {

@@ -51,3 +51,10 @@ service-account*.json
 # Exports et données réelles éventuelles
 exports/
 data/private/
+
+# Next.js generated types
+next-env.d.ts
+*.tsbuildinfo
+
+# Playwright MCP screenshots (ui-checker)
+.playwright-mcp/

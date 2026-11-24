@@ -173,6 +173,26 @@ describe.skipIf(!databaseUrl)('authentication', () => {
         .expect(401);
     });
 
+    it('within the grace period, a duplicate refresh is refused without killing the session', async () => {
+      // Two tabs (or React strict mode) refreshing with the same cookie at the same time.
+      const graceApp = await startApp(
+        testConfig(databaseUrl ?? '', { AUTH_REFRESH_REUSE_GRACE_SECONDS: '10' }),
+      );
+      try {
+        const post = (refreshToken: string) =>
+          request(graceApp.getHttpServer())
+            .post('/auth/refresh')
+            .send({ client: 'mobile', refreshToken });
+        const { refreshToken } = await login(graceApp, 'gm', 'mobile');
+        const winner = await post(refreshToken ?? '').expect(200);
+        await post(refreshToken ?? '').expect(401);
+        // The session survives: the winner's new token still works.
+        await post(winner.body.refreshToken as string).expect(200);
+      } finally {
+        await graceApp.close();
+      }
+    });
+
     it('concurrent refreshes with the same token: only one wins', async () => {
       const { refreshToken } = await login(app, 'owner', 'mobile');
       const results = await Promise.all(

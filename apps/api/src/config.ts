@@ -45,16 +45,37 @@ const envSchema = z
     JWT_ACCESS_TTL: duration.default(900),
     JWT_REFRESH_TTL: duration.default(604_800),
     /**
-     * Express "trust proxy": which proxies may set X-Forwarded-For. `loopback` trusts only a
-     * proxy on the same machine (the Next.js dev rewrite, Caddy on the VM), never the internet.
+     * Which X-Forwarded-For entries describe the real client IP (used by the rate limiter).
+     * `none` (default): the header is ignored, the TCP peer is the client. The Next.js rewrite
+     * forwards a browser-supplied X-Forwarded-For unchanged, so it can never be trusted.
+     * A number N trusts exactly N proxies that each append the address they saw (deployment:
+     * 2 for Vercel, which overwrites the client header, then Caddy; checked in phase 15).
      */
-    API_TRUST_PROXY: z.string().trim().default('loopback'),
+    API_TRUST_PROXY: z
+      .string()
+      .trim()
+      .default('none')
+      .refine((v) => v === 'none' || /^[1-9]$/.test(v), {
+        message:
+          'API_TRUST_PROXY must be "none" or the exact number of trusted proxy hops (1-9); ' +
+          'values such as "loopback" let a browser forge its IP through the Next.js rewrite',
+      })
+      .transform((v) => (v === 'none' ? false : Number(v))),
     AUTH_COOKIE_SECURE: bool.optional(),
     /** Path of the refresh cookie as seen by the browser (through the /api/* rewrite). */
     AUTH_REFRESH_COOKIE_PATH: z.string().trim().startsWith('/').default('/api/auth'),
+    /** Login attempts per account and client IP. */
     AUTH_LOGIN_LIMIT_PER_MIN: z.coerce.number().int().positive().default(5),
+    /** Login attempts per client IP, all accounts (password spraying, shared hotel IP). */
+    AUTH_LOGIN_IP_LIMIT_PER_MIN: z.coerce.number().int().positive().default(30),
     AUTH_SESSION_LIMIT_PER_MIN: z.coerce.number().int().positive().default(30),
     API_DOCS_ENABLED: bool.optional(),
+    /**
+     * A refresh token presented again within N seconds of its rotation is refused without
+     * revoking the session (two tabs, or React strict mode, refreshing at the same time).
+     * Later reuse means theft: the whole session is revoked.
+     */
+    AUTH_REFRESH_REUSE_GRACE_SECONDS: z.coerce.number().int().min(0).max(60).default(10),
   })
   .refine((env) => env.JWT_ACCESS_SECRET !== env.JWT_REFRESH_SECRET, {
     message: 'JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ',
@@ -68,10 +89,12 @@ export interface ApiConfig {
   refreshTokenSecret: string;
   accessTokenTtlSeconds: number;
   refreshTokenTtlSeconds: number;
-  trustProxy: string;
+  /** false: ignore X-Forwarded-For; N: trust exactly N appending proxies. */
+  trustProxy: false | number;
   refreshCookie: { name: string; path: string; secure: boolean };
-  rateLimits: { loginPerMinute: number; sessionPerMinute: number };
+  rateLimits: { loginPerMinute: number; loginIpPerMinute: number; sessionPerMinute: number };
   docsEnabled: boolean;
+  refreshReuseGraceSeconds: number;
 }
 
 /** Validates the environment once at startup; fails with every problem listed. */
@@ -97,8 +120,10 @@ export function loadApiConfig(env: Record<string, string | undefined> = process.
     },
     rateLimits: {
       loginPerMinute: e.AUTH_LOGIN_LIMIT_PER_MIN,
+      loginIpPerMinute: e.AUTH_LOGIN_IP_LIMIT_PER_MIN,
       sessionPerMinute: e.AUTH_SESSION_LIMIT_PER_MIN,
     },
     docsEnabled: e.API_DOCS_ENABLED ?? !production,
+    refreshReuseGraceSeconds: e.AUTH_REFRESH_REUSE_GRACE_SECONDS,
   };
 }

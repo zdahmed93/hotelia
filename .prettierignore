@@ -10,3 +10,5 @@ coverage
 # Hand-written French documents: keep their manual line wrapping
 *.md
 .claude
+packages/api-client/openapi.json
+packages/api-client/src/generated

@@ -27,7 +27,11 @@ import { API_CONFIG } from '../tokens.js';
 import { AuthService, type Session } from './auth.service.js';
 import { Public } from './decorators.js';
 
+/** Login attempts per account + client IP (repeated guesses on one account). */
 export const LOGIN_THROTTLER = 'auth-login';
+/** Login attempts per client IP (spraying many accounts). */
+export const LOGIN_IP_THROTTLER = 'auth-login-ip';
+/** Refresh and logout, per client IP and per route. */
 export const SESSION_THROTTLER = 'auth-session';
 
 /**
@@ -62,7 +66,7 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  @SkipThrottle({ [LOGIN_THROTTLER]: true })
+  @SkipThrottle({ [LOGIN_THROTTLER]: true, [LOGIN_IP_THROTTLER]: true })
   @ApiOperation({
     operationId: 'refresh',
     summary: 'Rotate the refresh token and get a new access token',
@@ -87,7 +91,7 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @SkipThrottle({ [LOGIN_THROTTLER]: true })
+  @SkipThrottle({ [LOGIN_THROTTLER]: true, [LOGIN_IP_THROTTLER]: true })
   @ApiOperation({ operationId: 'logout', summary: 'Revoke the current session' })
   @ApiJsonBody('RefreshRequest')
   @ApiResponse({ status: 204, description: 'Session revoked (idempotent)' })

@@ -19,7 +19,7 @@ export async function createApp(
   const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config), {
     ...(options.logger === false ? { logger: false } : {}),
   });
-  // X-Forwarded-For is trusted only from the configured proxies (loopback by default).
+  // Client IP for the rate limiter: see API_TRUST_PROXY (X-Forwarded-For ignored by default).
   app.set('trust proxy', config.trustProxy);
   app.disable('x-powered-by');
   app.use(cookieParser());

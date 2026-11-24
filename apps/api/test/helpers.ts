@@ -43,7 +43,10 @@ export function testConfig(databaseUrl: string, env: Record<string, string> = {}
     ...TEST_SECRETS,
     // High limits by default; the throttling test sets its own.
     AUTH_LOGIN_LIMIT_PER_MIN: '1000',
+    AUTH_LOGIN_IP_LIMIT_PER_MIN: '1000',
     AUTH_SESSION_LIMIT_PER_MIN: '1000',
+    // Theft detection right away by default; the grace period has its own test.
+    AUTH_REFRESH_REUSE_GRACE_SECONDS: '0',
     ...env,
   });
 }

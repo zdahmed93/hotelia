@@ -7,7 +7,8 @@
     "dev": "dotenv -e ../../.env -- node --import tsx/esm --watch src/main.ts",
     "start": "dotenv -e ../../.env -- node --import tsx/esm src/main.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "openapi:export": "node --import tsx/esm src/cli/export-openapi.ts"
   },
   "dependencies": {
     "@hotelia/db": "workspace:*",

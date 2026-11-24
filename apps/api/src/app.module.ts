@@ -4,7 +4,12 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AdminController } from './admin/admin.controller.js';
 import { AccessTokenService } from './auth/access-token.service.js';
-import { AuthController, LOGIN_THROTTLER, SESSION_THROTTLER } from './auth/auth.controller.js';
+import {
+  AuthController,
+  LOGIN_IP_THROTTLER,
+  LOGIN_THROTTLER,
+  SESSION_THROTTLER,
+} from './auth/auth.controller.js';
 import { AuthService } from './auth/auth.service.js';
 import { AccessTokenGuard, RolesGuard } from './auth/guards.js';
 import { RefreshTokenService } from './auth/refresh-token.service.js';
@@ -16,6 +21,15 @@ import { HotelsController } from './hotels/hotels.controller.js';
 import { API_CONFIG, DATABASE } from './tokens.js';
 
 const MINUTE = 60_000;
+
+/** Client IP as resolved by Express "trust proxy" (see API_TRUST_PROXY). */
+const clientIp = (req: Record<string, unknown>): string => String(req.ip ?? 'unknown');
+
+/** Normalised e-mail of a login attempt (case changes must not open a new bucket). */
+const loginEmail = (req: Record<string, unknown>): string => {
+  const body = req.body as { email?: unknown } | undefined;
+  return typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+};
 
 @Module({})
 export class AppModule implements OnApplicationShutdown {
@@ -29,8 +43,24 @@ export class AppModule implements OnApplicationShutdown {
         // would need the Redis storage.
         ThrottlerModule.forRoot({
           throttlers: [
-            { name: LOGIN_THROTTLER, ttl: MINUTE, limit: config.rateLimits.loginPerMinute },
-            { name: SESSION_THROTTLER, ttl: MINUTE, limit: config.rateLimits.sessionPerMinute },
+            {
+              name: LOGIN_THROTTLER,
+              ttl: MINUTE,
+              limit: config.rateLimits.loginPerMinute,
+              getTracker: (req) => `${clientIp(req)}|${loginEmail(req)}`,
+            },
+            {
+              name: LOGIN_IP_THROTTLER,
+              ttl: MINUTE,
+              limit: config.rateLimits.loginIpPerMinute,
+              getTracker: clientIp,
+            },
+            {
+              name: SESSION_THROTTLER,
+              ttl: MINUTE,
+              limit: config.rateLimits.sessionPerMinute,
+              getTracker: clientIp,
+            },
           ],
           errorMessage: 'Too many attempts, try again later',
         }),

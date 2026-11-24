@@ -224,6 +224,8 @@ clair sinon.
   en `--tunnel` + tunnel Cloudflare vers l'API, injecté dans `EXPO_PUBLIC_API_URL`
 - `pnpm api:generate` — régénérer l'OpenAPI et `packages/api-client` après un changement d'API
 - `pnpm test` — tests unitaires
+- `pnpm e2e` — tests Playwright du web (en local seulement : Postgres démarré, migré et seedé ;
+  l'API et le web sont lancés s'ils ne tournent pas déjà)
 - `pnpm lint && pnpm typecheck`
 - `pnpm evals` — évals complètes avec le profil courant (en local)
 - `pnpm evals:smoke` — sous-ensemble rapide (≤ 20 appels), celui que lance la CI

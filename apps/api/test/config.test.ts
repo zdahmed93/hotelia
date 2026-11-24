@@ -11,10 +11,11 @@ describe('API configuration', () => {
       port: 4000,
       accessTokenTtlSeconds: 900,
       refreshTokenTtlSeconds: 604_800,
-      trustProxy: 'loopback',
+      trustProxy: false,
       refreshCookie: { name: 'hotelia_refresh', path: '/api/auth', secure: false },
-      rateLimits: { loginPerMinute: 5, sessionPerMinute: 30 },
+      rateLimits: { loginPerMinute: 5, loginIpPerMinute: 30, sessionPerMinute: 30 },
       docsEnabled: true,
+      refreshReuseGraceSeconds: 10,
     });
   });
 
@@ -32,6 +33,15 @@ describe('API configuration', () => {
     expect(() =>
       loadApiConfig({ ...base, JWT_REFRESH_SECRET: TEST_SECRETS.JWT_ACCESS_SECRET }),
     ).toThrow(/must differ/);
+  });
+
+  it('API_TRUST_PROXY: none or an exact hop count, anything else refused', () => {
+    expect(loadApiConfig({ ...base, API_TRUST_PROXY: '2' }).trustProxy).toBe(2);
+    for (const value of ['loopback', 'true', 'uniquelocal', '0']) {
+      expect(() => loadApiConfig({ ...base, API_TRUST_PROXY: value }), value).toThrow(
+        /exact number of trusted proxy hops/,
+      );
+    }
   });
 
   it('fails clearly without DATABASE_URL', () => {
