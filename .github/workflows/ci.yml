@@ -1,0 +1,81 @@
+# Continuous integration: no API key, no LLM call (fake provider, replay mode).
+# The Playwright e2e tests and the live provider contract tests run locally only.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: hotelia
+          POSTGRES_PASSWORD: hotelia
+          POSTGRES_DB: hotelia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hotelia -d hotelia"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+
+    env:
+      # Integration tests create and wipe their own *_test databases on this server.
+      DATABASE_URL: postgresql://hotelia:hotelia@localhost:5432/hotelia
+      LLM_PROFILE: free
+      LLM_RECORD_MODE: replay
+      NEXT_TELEMETRY_DISABLED: '1'
+      TURBO_TELEMETRY_DISABLED: '1'
+
+    steps:
+      # Actions pinned to a commit SHA (supply chain); the tag is in the comment.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # pnpm version from "packageManager" in package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Format
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Tests (fake provider, Postgres service)
+        run: pnpm test
+
+      - name: API contract is up to date (packages/api-client)
+        run: |
+          pnpm api:generate
+          git diff --exit-code -- packages/api-client || {
+            echo "::error::The API changed: run 'pnpm api:generate' and commit packages/api-client."
+            exit 1
+          }
+
+      - name: Build web
+        run: pnpm --filter @hotelia/web build
