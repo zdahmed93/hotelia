@@ -92,8 +92,12 @@ Faisabilité gratuite, offres et limites vérifiées : @docs/GRATUITE.md
   par EAS Update (QR code à ouvrir dans Expo Go) et APK Android via EAS Build. Le projet reste
   sur la version de SDK Expo prise en charge par l'Expo Go de l'App Store (sinon l'app ne
   s'ouvre pas sur l'iPhone). Aucune fonctionnalité ne doit exiger un build natif iOS.
-- **API** : NestJS (REST + SSE pour le streaming), OpenAPI généré,
-  `packages/api-client` typé (openapi-typescript + openapi-fetch) partagé web / mobile
+- **API** : NestJS 12 (ESM, Express 5 ; REST + SSE pour le streaming), OpenAPI 3.1 généré
+  depuis les schémas Zod de `packages/shared` (`z.toJSONSchema`, pas de DTO en classes),
+  `packages/api-client` typé (openapi-typescript + openapi-fetch) partagé web / mobile. Le code
+  passe par esbuild (`node --import tsx/esm`, Vitest), qui n'émet pas les métadonnées de
+  décorateurs : **toute dépendance injectée l'est avec `@Inject(...)` explicite**. Ne pas
+  lancer l'API avec la commande `tsx` (elle charge `@nestjs/core` deux fois)
 - **Authentification** : JWT maison dans NestJS — access token court (15 min) + refresh token
   (7 jours, rotation, révocable en base), mots de passe hachés avec argon2, garde de rôles
   NestJS, limiteur de tentatives (`@nestjs/throttler`) sur `/auth/*` ; web : refresh token en

@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -16,7 +17,7 @@
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
-    "drizzle-orm": "^0.45.4",
+    "drizzle-orm": "catalog:",
     "postgres": "^4.1.1",
     "zod": "catalog:"
   },

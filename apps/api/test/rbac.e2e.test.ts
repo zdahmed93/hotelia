@@ -1,0 +1,54 @@
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { login, prepareDatabase, startApp, testConfig, type DemoRole } from './helpers.js';
+
+const databaseUrl = await prepareDatabase();
+
+describe.skipIf(!databaseUrl)('role-based access (RBAC)', () => {
+  let app: INestApplication;
+  const tokens = {} as Record<DemoRole, string>;
+  const get = (path: string, role: DemoRole) =>
+    request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${tokens[role]}`);
+
+  beforeAll(async () => {
+    app = await startApp(testConfig(databaseUrl ?? ''));
+    for (const role of ['staff', 'gm', 'owner', 'admin'] as const) {
+      tokens[role] = (await login(app, role)).accessToken;
+    }
+  });
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('GET /admin/users is reserved to admin', async () => {
+    const res = await get('/admin/users', 'admin').expect(200);
+    expect(res.body).toHaveLength(4);
+    expect(res.body[0]).not.toHaveProperty('passwordHash');
+    for (const role of ['staff', 'gm', 'owner'] as const) {
+      const denied = await get('/admin/users', role).expect(403);
+      expect(denied.body).toMatchObject({ statusCode: 403, error: 'Forbidden' });
+    }
+  });
+
+  it('GET /admin/users without token is 401, not 403', async () => {
+    await request(app.getHttpServer()).get('/admin/users').expect(401);
+  });
+
+  it('GET /hotels is scoped: own hotel for staff and gm, portfolio for owner, all for admin', async () => {
+    const codes = async (role: DemoRole) =>
+      ((await get('/hotels', role).expect(200)).body as { code: string }[])
+        .map((h) => h.code)
+        .sort();
+    expect(await codes('staff')).toEqual(['AUR-LYS-01']);
+    expect(await codes('gm')).toEqual(['AUR-LYS-01']);
+    expect(await codes('owner')).toEqual(['AUR-LYS-01', 'AUR-LYS-02']);
+    expect(await codes('admin')).toEqual(['AUR-LYS-01', 'AUR-LYS-02']);
+  });
+
+  it('GET /me lists the same hotels as GET /hotels', async () => {
+    const me = await get('/me', 'owner').expect(200);
+    expect(me.body.hotels).toHaveLength(2);
+    expect(me.body).toMatchObject({ role: 'owner', hotelId: null });
+  });
+});

@@ -12,21 +12,10 @@ import {
   verifyPassword,
   type Database,
 } from '../src/index.js';
-import { isReachable, resetTestDatabase, testDatabaseUrl } from './helpers.js';
+import { prepareTestDatabase, resetTestDatabase } from '../src/testing.js';
 
-const url = testDatabaseUrl();
-const reachable = url !== undefined && (await isReachable(url));
-
-if (!reachable && process.env.CI) {
-  throw new Error(
-    'Integration tests need Postgres in CI: set DATABASE_URL or TEST_DATABASE_URL (service container)',
-  );
-}
-if (!reachable) {
-  console.warn(
-    '[db] Postgres test database unreachable: integration tests skipped. Run `docker compose up -d`.',
-  );
-}
+const url = await prepareTestDatabase('hotelia_test');
+const reachable = url !== undefined;
 
 const DEMO_PASSWORD = 'test-demo-password';
 

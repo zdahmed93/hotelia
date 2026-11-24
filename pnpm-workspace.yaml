@@ -8,6 +8,8 @@ packages:
 catalog:
   '@types/node': ^24.19.2
   '@types/react': 19.3.0
+  # One Drizzle version for packages/db and the apps that query through it.
+  drizzle-orm: ^0.45.4
   react: 19.3.0
   react-dom: 19.3.0
   # typescript-eslint 8.74 supports typescript <6.1.0: stay on 6.0.x until it supports 7.
@@ -20,3 +22,5 @@ catalog:
 allowBuilds:
   esbuild: false
   protobufjs: false
+  # Download analytics pulled by swagger-ui-dist (@nestjs/swagger): never needed.
+  '@scarf/scarf': false
