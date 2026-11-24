@@ -30,6 +30,9 @@ export const fr = {
     comingSoon: 'Bientôt disponible',
     signOut: 'Se déconnecter',
     loading: 'Chargement…',
+    unavailable: 'Le serveur ne répond pas pour le moment. Votre session est conservée.',
+    retry: 'Réessayer',
+    loadError: 'Impossible de charger vos hôtels pour le moment.',
   },
   roles: {
     staff: 'Équipe',

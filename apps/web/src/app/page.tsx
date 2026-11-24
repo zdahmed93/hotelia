@@ -12,7 +12,7 @@ import { api } from '@/lib/session';
 
 export default function HomePage() {
   const messages = useMessages();
-  const { state, signOut } = useAuth();
+  const { state, signOut, retry } = useAuth();
   const router = useRouter();
   const authenticated = state.status === 'authenticated';
 
@@ -29,6 +29,15 @@ export default function HomePage() {
       return data;
     },
   });
+
+  if (state.status === 'unavailable') {
+    return (
+      <main className="flex flex-col items-start gap-4 p-6">
+        <p role="alert">{messages.home.unavailable}</p>
+        <Button onClick={retry}>{messages.home.retry}</Button>
+      </main>
+    );
+  }
 
   if (!authenticated) {
     return (
@@ -62,6 +71,10 @@ export default function HomePage() {
         <CardContent>
           {me.isPending ? (
             <p className="text-muted-foreground">{messages.home.loading}</p>
+          ) : me.isError ? (
+            <p role="alert" className="text-destructive">
+              {messages.home.loadError}
+            </p>
           ) : me.data?.hotels.length ? (
             <ul data-testid="hotels">
               {me.data.hotels.map((hotel) => (
