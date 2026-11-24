@@ -12,30 +12,31 @@ Légende : ⭐ indispensable · ➕ fortement recommandé · 🎁 bonus
 « Interfaces ») est livrée **sur le web et sur le mobile** dans la même phase.
 
 ## Phase 0 — Fondations + couche LLM multi-fournisseur ⭐
-- [ ] Monorepo pnpm + Turborepo, TS strict, ESLint, Prettier, Vitest
-- [ ] `docker-compose.yml` : Postgres, Qdrant, Redis, Mailpit ; profils optionnels `local`
-      (Ollama) et `observability` (Langfuse auto-hébergé) ; par défaut, Langfuse Cloud (Hobby)
-- [ ] `.env.example` → `.env`, validation Zod de la config au démarrage
-- [ ] `packages/llm` selon l'ADR 0001 :
-  - [ ] registre + fournisseurs `mistral`, `groq`, `google`, `openrouter`, `ollama`, `fake`
+- [x] Monorepo pnpm + Turborepo, TS strict, ESLint, Prettier, Vitest
+- [x] `docker-compose.yml` : Postgres, Qdrant, Redis, Mailpit ; profil optionnel
+      `observability` (Langfuse auto-hébergé) ; par défaut, Langfuse Cloud (Hobby). Ollama
+      tourne nativement sur le Mac, hors Docker (`OLLAMA_BASE_URL`)
+- [x] `.env.example` → `.env`, validation Zod de la config au démarrage
+- [x] `packages/llm` selon l'ADR 0001 :
+  - [x] registre + fournisseurs `mistral`, `groq`, `google`, `openrouter`, `ollama`, `fake`
         (+ `bedrock`, qui ne doit rien exiger tant qu'il n'est pas sélectionné)
-  - [ ] `getChatModel(role)` / `getEmbeddings()` / `getReranker()` / `getTranscriber()`,
+  - [x] `getChatModel(role)` / `getEmbeddings()` / `getReranker()` / `getTranscriber()`,
         profils `free` (défaut), `local`, `mixed`, `bedrock`
-  - [ ] vérification des capacités par rôle au démarrage, erreur claire si une clé manque
-  - [ ] limiteur de débit par fournisseur + compteur de quota
-  - [ ] retry + chaînes de fallback entre fournisseurs gratuits, tracing Langfuse tagué
-  - [ ] mode enregistrement / rejeu (`LLM_RECORD_MODE`)
-  - [ ] helper de sortie structurée Zod identique quel que soit le fournisseur
-  - [ ] test de contrat commun à tous les fournisseurs (appel simple, outil, sortie structurée, streaming)
-  - [ ] règle ESLint `no-restricted-imports` : SDK de fournisseurs interdits hors `packages/llm/src/providers`
-- [ ] `pnpm llm:check` : pour chaque rôle, fournisseur résolu, clé présente, appel test, quota restant
-- [ ] Drizzle ORM : schéma initial (utilisateurs, hôtels, rôles, jetons de rafraîchissement),
+  - [x] vérification des capacités par rôle au démarrage, erreur claire si une clé manque
+  - [x] limiteur de débit par fournisseur + compteur de quota
+  - [x] retry + chaînes de fallback entre fournisseurs gratuits, tracing Langfuse tagué
+  - [x] mode enregistrement / rejeu (`LLM_RECORD_MODE`)
+  - [x] helper de sortie structurée Zod identique quel que soit le fournisseur
+  - [x] test de contrat commun à tous les fournisseurs (appel simple, outil, sortie structurée, streaming)
+  - [x] règle ESLint `no-restricted-imports` : SDK de fournisseurs interdits hors `packages/llm/src/providers`
+- [x] `pnpm llm:check` : pour chaque rôle, fournisseur résolu, clé présente, appel test, quota restant
+- [x] Drizzle ORM : schéma initial (utilisateurs, hôtels, rôles, jetons de rafraîchissement),
       migrations `drizzle-kit`, seed des comptes de démo
-- [ ] API NestJS : authentification JWT maison (access token court + refresh token, mots de
+- [x] API NestJS : authentification JWT maison (access token court + refresh token, mots de
       passe hachés argon2), garde de rôles, 4 comptes de démo (staff, gm, owner, admin)
-- [ ] OpenAPI généré + `packages/api-client` typé (openapi-typescript + openapi-fetch)
-- [ ] Squelette web : Next.js + Tailwind + shadcn/ui + TanStack Query, écran de connexion
-- [ ] CI GitHub Actions : lint, typecheck, tests (fournisseur `fake`, aucun appel réseau)
+- [x] OpenAPI généré + `packages/api-client` typé (openapi-typescript + openapi-fetch)
+- [x] Squelette web : Next.js + Tailwind + shadcn/ui + TanStack Query, écran de connexion
+- [x] CI GitHub Actions : lint, typecheck, tests (fournisseur `fake`, aucun appel réseau)
 **Acceptation** :
 - `LLM_PROFILE=free pnpm llm:check` passe pour les 7 rôles ;
 - un test simule un 429 et vérifie la bascule vers le fournisseur suivant ;
@@ -68,6 +69,8 @@ Légende : ⭐ indispensable · ➕ fortement recommandé · 🎁 bonus
 ## Phase 3 — Avis clients + file de validation [2.2, 6.3] ⭐
 - [ ] Agent avis : sujet, sentiment, réponse au ton de la marque
 - [ ] File de validation unique (approuver / modifier / rejeter), historique, diff
+- [ ] *Reporté de la phase 0* : les actions de validation revérifient en base le rôle et
+      `disabledAt` de l'utilisateur (le jeton d'accès peut avoir jusqu'à 15 min)
 **Acceptation** : aucune réponse n'est « publiée » sans clic du GM ; évals de ton par marque.
 
 ## Phase 4 — Serveur MCP + orchestrateur [5.2, 6.1] ⭐ (+ AgentCore en option)
@@ -131,6 +134,8 @@ test d'avis ; la notation des quiz est stable (même réponse → même note à 
 - [ ] Déclencheurs `schedule.daily`, `review.created`, `stock.belowThreshold`, `weather.forecast`, `occupancy.over100`
 - [ ] Agent briefing + mots d'accueil ; Web Push sur la PWA + notification locale programmée
       dans l'app mobile
+- [ ] *Reporté de la phase 0* : purge planifiée des jetons de rafraîchissement expirés ;
+      limiteur LLM atomique dans Redis (vérification + incrément), partagé entre API et worker
 **Acceptation** : chaque déclencheur produit une proposition dans la file, jamais une action ;
 pas de doublon ; la notification de 7 h arrive sur le téléphone.
 
@@ -181,6 +186,8 @@ accès aux données d'un autre hôtel.
 - [ ] `pnpm evals:smoke` bloquant en CI (ou rejeu), évals complètes en local, `pnpm evals:bench`
       sur `free`, `local` et `mixed` si disponible
 - [ ] Écran admin « Modèles »
+- [ ] *Reporté de la phase 0* : le masquage PII couvre aussi les traces Langfuse et les réponses
+      enregistrées (`.llm-recordings/demo/`), pas seulement les entrées des LLM
 **Acceptation** : économies affichées sur un jeu de 200 requêtes rejouées ; 100 % des attaques
 du catalogue bloquées.
 
@@ -207,6 +214,17 @@ en mode avion, Nadia dicte un rapport vocal, il part au retour du réseau sans d
       Expo Go sur iPhone ou Android ; APK Android via EAS Build ; à défaut, la PWA. *Option payante* :
       TestFlight (compte Apple Developer) pour une app iOS autonome
 - [ ] Profil `free` en ligne (ou `mixed` si crédits AWS), limiteur de débit actif, comptes de démo
+- [ ] *Reporté de la phase 0 (sécurité, revue de fin de phase)* :
+  - IP réelle du client derrière Vercel et Caddy : en-tête d'IP signé par un secret partagé
+    (posé par le web) ou limiteur de `/auth/*` dans Caddy ; tester les deux chemins (web via
+    Vercel, mobile en direct) ; `API_TRUST_PROXY` seul ne convient pas aux deux
+  - limite de connexion par compte toutes IP confondues, regroupement IPv6 par /64, compteurs
+    du limiteur dans Redis
+  - cookie `Secure` et `/docs` fermé sans dépendre de `NODE_ENV` (variables explicites
+    exigées en production), API liée à l'interface voulue
+  - `DEMO_PASSWORD` obligatoire et non par défaut en production ; compte admin de démo en
+    lecture seule et plafond d'appels LLM par compte
+  - CSP complète avec nonces pour les scripts
 - [ ] Jeu de réponses enregistrées (`replay`) pour une démo garantie même sans réseau ni quota
 - [ ] Mode « démo client » documenté : app mobile et web pointées sur la version en ligne,
       `LLM_RECORD_MODE=replay` activable depuis l'écran admin, partage de connexion de l'iPhone

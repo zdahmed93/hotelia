@@ -28,9 +28,10 @@ Garde les clés dans un gestionnaire de mots de passe ; ne les colle jamais dans
 dans le code.
 
 **Indispensables**
-1. **Mistral** — https://console.mistral.ai/ : crée un compte, valide ton numéro de téléphone
-   (pas de carte), puis **API Keys → Create new key**. Tes limites réelles sont visibles sur
-   https://admin.mistral.ai/plateforme/limits.
+1. **Mistral** — https://console.mistral.ai/ : crée un compte (formule « Gratuit », pas de
+   carte), puis **API Keys → Create new key**. Elle sert aux embeddings et au repli des agents.
+   **N'active jamais le pay-as-you-go** (Abonnement) : sans lui, rien n'est facturé. Tes
+   limites réelles sont visibles sur https://admin.mistral.ai/plateforme/limits.
 2. **Groq** — https://console.groq.com/keys : crée un compte (Google ou e-mail), puis
    **Create API Key**. Limites : https://console.groq.com/docs/rate-limits.
 3. **Google AI Studio (Gemini)** — https://aistudio.google.com/apikey : **Create API key**.
