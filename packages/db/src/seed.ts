@@ -1,19 +1,22 @@
+import { BRANDS, HOTELS, OWNER_PORTFOLIO } from '@hotelia/fixtures';
+import type { HotelCode } from '@hotelia/shared';
 import { sql } from 'drizzle-orm';
 import type { Db } from './client.js';
 import { hashPassword } from './password.js';
 import { hotels, ownerHotels, users, type UserRole } from './schema.js';
 
 /**
- * Minimal demo data for phase 0: 2 fictional hotels and the 4 demo accounts of
- * docs/FONCTIONNALITES.md. Phase 1 (packages/fixtures) adds the full fictional dataset.
+ * Demo data: the 12 fictional hotels of packages/fixtures and the 5 demo accounts of
+ * docs/FONCTIONNALITES.md. The rest of the fictional dataset is loaded by the phases that use it.
  * Everything here is fictional; e-mails use the reserved `.example` domain.
  */
-export const DEMO_HOTELS = [
-  { code: 'AUR-LYS-01', name: 'Aurore Lyon Part-Dieu', brand: 'Aurore', city: 'Lyon' },
-  { code: 'AUR-LYS-02', name: 'Aurore Lyon Confluence', brand: 'Aurore', city: 'Lyon' },
-] as const;
+const brandName = new Map(BRANDS.map((b) => [b.code, b.name]));
 
-type HotelCode = (typeof DEMO_HOTELS)[number]['code'];
+export const DEMO_HOTELS = HOTELS.map((h) => {
+  const brand = brandName.get(h.brand);
+  if (!brand) throw new Error(`Seed: unknown brand ${h.brand} for ${h.code}`);
+  return { code: h.code, name: h.name, brand, city: h.city };
+});
 
 export interface DemoAccount {
   email: string;
@@ -27,12 +30,13 @@ export interface DemoAccount {
 
 export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { email: 'lea@hotelia.example', displayName: 'Léa', role: 'staff', hotel: 'AUR-LYS-01' },
+  { email: 'nadia@hotelia.example', displayName: 'Nadia', role: 'staff', hotel: 'AUR-LYS-01' },
   { email: 'marc@hotelia.example', displayName: 'Marc', role: 'gm', hotel: 'AUR-LYS-01' },
   {
     email: 'sophie@hotelia.example',
     displayName: 'Sophie',
     role: 'owner',
-    portfolio: ['AUR-LYS-01', 'AUR-LYS-02'],
+    portfolio: OWNER_PORTFOLIO,
   },
   { email: 'admin@hotelia.example', displayName: 'Admin', role: 'admin' },
 ];
@@ -43,7 +47,7 @@ export async function seedDemoData(db: Db, options: { password: string }): Promi
   await db.transaction(async (tx) => {
     const hotelRows = await tx
       .insert(hotels)
-      .values([...DEMO_HOTELS])
+      .values(DEMO_HOTELS)
       .onConflictDoUpdate({
         target: hotels.code,
         set: { name: sql`excluded.name`, brand: sql`excluded.brand`, city: sql`excluded.city` },

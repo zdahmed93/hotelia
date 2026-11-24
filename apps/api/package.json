@@ -28,6 +28,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@hotelia/fixtures": "workspace:*",
     "@nestjs/testing": "^12.6.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",

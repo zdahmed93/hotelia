@@ -23,6 +23,9 @@ test-results/
 .env.*
 !.env.example
 
+# Données fictives générées (pnpm fixtures:generate) : seules les sources sont committées
+packages/fixtures/generated/
+
 # Réponses LLM enregistrées localement (rejouables) : à committer seulement celles de la démo
 .llm-recordings/*
 !.llm-recordings/demo/

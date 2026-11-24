@@ -1,4 +1,5 @@
 import { createDatabase, hotels, users } from '@hotelia/db';
+import { HOTELS, OWNER_PORTFOLIO } from '@hotelia/fixtures';
 import type { INestApplication } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
@@ -25,7 +26,7 @@ describe.skipIf(!databaseUrl)('role-based access (RBAC)', () => {
 
   it('GET /admin/users is reserved to admin', async () => {
     const res = await get('/admin/users', 'admin').expect(200);
-    expect(res.body).toHaveLength(4);
+    expect(res.body).toHaveLength(5);
     expect(res.body[0]).not.toHaveProperty('passwordHash');
     for (const role of ['staff', 'gm', 'owner'] as const) {
       const denied = await get('/admin/users', role).expect(403);
@@ -44,8 +45,8 @@ describe.skipIf(!databaseUrl)('role-based access (RBAC)', () => {
         .sort();
     expect(await codes('staff')).toEqual(['AUR-LYS-01']);
     expect(await codes('gm')).toEqual(['AUR-LYS-01']);
-    expect(await codes('owner')).toEqual(['AUR-LYS-01', 'AUR-LYS-02']);
-    expect(await codes('admin')).toEqual(['AUR-LYS-01', 'AUR-LYS-02']);
+    expect(await codes('owner')).toEqual([...OWNER_PORTFOLIO].sort());
+    expect(await codes('admin')).toEqual(HOTELS.map((h) => h.code).sort());
   });
 
   it('GET /me reads role and hotel from the database, not from the token', async () => {
@@ -78,7 +79,7 @@ describe.skipIf(!databaseUrl)('role-based access (RBAC)', () => {
 
   it('GET /me lists the same hotels as GET /hotels', async () => {
     const me = await get('/me', 'owner').expect(200);
-    expect(me.body.hotels).toHaveLength(2);
+    expect(me.body.hotels).toHaveLength(OWNER_PORTFOLIO.length);
     expect(me.body).toMatchObject({ role: 'owner', hotelId: null });
   });
 });

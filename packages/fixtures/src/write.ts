@@ -1,0 +1,87 @@
+import { createHash } from 'node:crypto';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, normalize, sep } from 'node:path';
+import type { Dataset, DatasetMeta } from './dataset.js';
+
+export interface GeneratedFile {
+  /** POSIX path relative to the output folder. */
+  path: string;
+  content: string | Uint8Array;
+}
+
+export interface ManifestFile {
+  path: string;
+  sha256: string;
+  bytes: number;
+}
+
+export interface Manifest {
+  meta: DatasetMeta;
+  files: ManifestFile[];
+}
+
+const MANIFEST = 'manifest.json';
+
+const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
+
+/** Every file of a generation, in a stable order. */
+export async function renderFiles(dataset: Dataset): Promise<GeneratedFile[]> {
+  return [
+    { path: 'meta.json', content: json(dataset.meta) },
+    { path: 'brands.json', content: json(dataset.brands) },
+    { path: 'hotels.json', content: json(dataset.hotels) },
+  ];
+}
+
+/**
+ * Writes a generation into `dir`, replacing the previous one. A non-empty folder without a
+ * manifest is refused, so a wrong `--out` never wipes unrelated files.
+ */
+export async function writeDataset(dir: string, dataset: Dataset): Promise<Manifest> {
+  await clearPreviousGeneration(dir);
+  const files = await renderFiles(dataset);
+  const entries: ManifestFile[] = [];
+  for (const file of files) {
+    const target = safeJoin(dir, file.path);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, file.content);
+    const bytes = typeof file.content === 'string' ? Buffer.from(file.content) : file.content;
+    entries.push({
+      path: file.path,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+      bytes: bytes.length,
+    });
+  }
+  entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const manifest: Manifest = { meta: dataset.meta, files: entries };
+  await writeFile(join(dir, MANIFEST), json(manifest));
+  return manifest;
+}
+
+async function clearPreviousGeneration(dir: string): Promise<void> {
+  let entries: string[];
+  try {
+    entries = await readdir(dir);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      await mkdir(dir, { recursive: true });
+      return;
+    }
+    throw error;
+  }
+  if (entries.length === 0) return;
+  if (!entries.includes(MANIFEST)) {
+    throw new Error(
+      `Refusing to overwrite ${dir}: it is not empty and has no ${MANIFEST} from a previous generation.`,
+    );
+  }
+  await Promise.all(entries.map((e) => rm(join(dir, e), { recursive: true, force: true })));
+}
+
+function safeJoin(dir: string, path: string): string {
+  const relative = normalize(path);
+  if (relative.startsWith('..') || relative.startsWith(sep) || relative.includes(`..${sep}`)) {
+    throw new Error(`Generated file path escapes the output folder: ${path}`);
+  }
+  return join(dir, relative);
+}

@@ -11,6 +11,13 @@ const ACCOUNTS = [
     feature: 'Assistant procédures (1.1)',
   },
   {
+    email: 'nadia@hotelia.example',
+    name: 'Nadia',
+    role: 'Équipe',
+    hotels: 1,
+    feature: 'Assistant procédures (1.1)',
+  },
+  {
     email: 'marc@hotelia.example',
     name: 'Marc',
     role: 'Directeur',
@@ -21,20 +28,22 @@ const ACCOUNTS = [
     email: 'sophie@hotelia.example',
     name: 'Sophie',
     role: 'Propriétaire',
-    hotels: 2,
+    hotels: 5,
     feature: 'Tableau de bord (4.1)',
   },
   {
     email: 'admin@hotelia.example',
     name: 'Admin',
     role: 'Administrateur',
-    hotels: 2,
+    hotels: 12,
     feature: "Démo d'attaque (6.5)",
   },
 ];
 
 for (const account of ACCOUNTS) {
-  test(`${account.role}: sign in, keep the session on reload, sign out`, async ({ page }) => {
+  test(`${account.role} (${account.name}): sign in, keep the session on reload, sign out`, async ({
+    page,
+  }) => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/login$/);
 
