@@ -71,9 +71,14 @@ Faisabilité gratuite, offres et limites vérifiées : @docs/GRATUITE.md
   le mobile (les variables `NEXT_PUBLIC_*` et `EXPO_PUBLIC_*` sont publiques). Tout appel à
   l'IA passe par l'API.
 - **Secrets** : uniquement via variables d'environnement / AWS Secrets Manager. Ne jamais
-  committer de `.env` (seulement `.env.example`).
+  committer de `.env` (seulement `.env.example`). Un **seul `.env`, à la racine**, chargé
+  explicitement par chaque app (`dotenv-cli` dans les scripts, `loadEnvConfig` dans
+  `next.config`, `app.config` pour Expo) ; pas de commentaire en fin de ligne dans `.env`.
 
 ## Stack
+- **Versions** : Node 24 (`.nvmrc`, `engines`), pnpm 12 (`packageManager`), TypeScript 6.0
+  (typescript-eslint ne prend pas encore en charge TypeScript 7), **React 19.3 aligné sur Expo
+  SDK 58** (catalogue pnpm, une seule copie de React pour le web et le mobile)
 - **Web** : Next.js (App Router) + React + Tailwind + shadcn/ui, PWA installable (manifeste,
   Web Push), TanStack Query, Recharts pour les graphiques, formulaires React Hook Form + Zod,
   React Flow (`@xyflow/react`) pour la salle de contrôle des agents
@@ -91,11 +96,15 @@ Faisabilité gratuite, offres et limites vérifiées : @docs/GRATUITE.md
   `packages/api-client` typé (openapi-typescript + openapi-fetch) partagé web / mobile
 - **Authentification** : JWT maison dans NestJS — access token court (15 min) + refresh token
   (7 jours, rotation, révocable en base), mots de passe hachés avec argon2, garde de rôles
-  NestJS ; web : refresh token en cookie httpOnly ; mobile : tokens dans `expo-secure-store`
+  NestJS, limiteur de tentatives (`@nestjs/throttler`) sur `/auth/*` ; web : refresh token en
+  cookie httpOnly, l'API étant appelée via la réécriture `/api/*` de Next.js (même domaine :
+  Safari et PWA gardent le cookie), client généré avec `baseUrl: "/api"` ; mobile : la connexion
+  envoie `client: "mobile"`, les tokens sont renvoyés dans la réponse et rangés dans
+  `expo-secure-store`
 - Agents : LangGraph.js (un superviseur + un agent par fonctionnalité, rangés par pôle)
 - **LLM : multi-fournisseur via les intégrations LangChain.js**, derrière `packages/llm`
   - Gratuits pour le dev : Mistral (Free mode), Groq, Google Gemini (AI Studio), OpenRouter
-    (modèles `:free`), Ollama en local
+    (modèles `:free`), Ollama en local (installé nativement sur le Mac, hors Docker)
   - Option pour la démo finale : Claude via Amazon Bedrock (crédits AWS Free Tier)
 - Exécution des agents : en local (process Node) par défaut ; Amazon Bedrock AgentCore
   (Runtime, Memory, Gateway) en option de démo si tu as des crédits AWS
@@ -139,6 +148,7 @@ packages/
   shared/       schémas Zod et types partagés (back, web, mobile), dont genui/ : catalogue des
                 composants de l'interface générative (6.9)
   api-client/   client typé généré depuis l'OpenAPI, utilisé par le web et le mobile
+  db/           schéma Drizzle, migrations drizzle-kit, seed des comptes de démo
   llm/          couche multi-fournisseur, routage, cache sémantique (voir ci-dessous)
   agents/       graphes LangGraph rangés par pôle :
                   knowledge/ (1.1 RAG, 1.2 formation, 1.3 interprète)
@@ -161,6 +171,7 @@ packages/
 deploy/         docker-compose.prod.yml, Caddyfile, scripts de sauvegarde et de déploiement
 infra/          stacks AWS CDK (option AWS uniquement)
 docs/           FONCTIONNALITES, SPEC, ROADMAP, ADR, schéma d'architecture
+tooling/        outillage du dépôt (tests des règles ESLint d'architecture)
 ```
 
 Les numéros de fonctionnalités (1.1, 2.3…) de `docs/FONCTIONNALITES.md` sont la référence
@@ -184,7 +195,10 @@ src/
                      disque, rejouées sans appel réseau : tests e2e, démos, CI)
   routing.ts         routeur de complexité : demande simple → rôle léger, complexe → rôle capable
   cache.ts           cache sémantique (embeddings + seuil), invalidation par source, jamais de PII
-  tracing.ts         callback Langfuse, tags provider/model/role/feature/hotel, coût évité
+  tracing.ts         Langfuse via OpenTelemetry : initTracing() appelée une fois au démarrage
+                     de chaque process serveur, shutdownTracing(), callbacks LangChain ; tags
+                     provider/model/role/feature/hotel, coût évité. Seul fichier autorisé à
+                     importer @langfuse/* et @opentelemetry/* (règle ESLint)
 ```
 Au démarrage, `getChatModel(role)` vérifie que le modèle choisi a les capacités requises par le
 rôle (ex. `vision` pour le tri de photos, `toolCalling` pour `agent`) et échoue avec un message
@@ -192,10 +206,13 @@ clair sinon.
 
 ## Commandes
 - `pnpm i` — installer
-- `docker compose up -d` — Postgres, Qdrant, Redis, Mailpit (Ollama : `--profile local` ;
-  Langfuse auto-hébergé : `--profile observability`, sinon Langfuse Cloud)
+- `docker compose up -d` — Postgres, Qdrant, Redis, Mailpit (Langfuse auto-hébergé :
+  `--profile observability`, sinon Langfuse Cloud). Ollama n'est pas dans Docker : il tourne
+  nativement sur le Mac (`ollama serve`, `OLLAMA_BASE_URL=http://localhost:11434`)
 - `pnpm dev` — lancer API, worker, serveur MCP et web en dev
 - `pnpm mobile` — lancer l'app mobile (`expo start`), à ouvrir dans Expo Go sur l'iPhone (QR code)
+- `pnpm mobile:tunnel` — idem sur un réseau qui isole les appareils (Wi-Fi d'entreprise) : Expo
+  en `--tunnel` + tunnel Cloudflare vers l'API, injecté dans `EXPO_PUBLIC_API_URL`
 - `pnpm api:generate` — régénérer l'OpenAPI et `packages/api-client` après un changement d'API
 - `pnpm test` — tests unitaires
 - `pnpm lint && pnpm typecheck`
@@ -209,7 +226,8 @@ clair sinon.
 - `pnpm attacks:replay` — rejouer le catalogue d'attaques
 
 Changer de fournisseur : `LLM_PROFILE=free pnpm dev` (défaut), `LLM_PROFILE=local pnpm dev`
-(hors ligne avec Ollama), `LLM_PROFILE=mixed pnpm dev` (Claude sur Bedrock pour les agents).
+(hors ligne avec Ollama natif ; `stt` et `rerank` locaux pas encore implémentés : utiliser
+`LLM_STT=groq:…` et `LLM_RERANK=none`), `LLM_PROFILE=mixed pnpm dev` (Claude sur Bedrock pour les agents).
 Un seul rôle : `LLM_AGENT=groq:openai/gpt-oss-120b pnpm dev`.
 
 ## Façon de travailler

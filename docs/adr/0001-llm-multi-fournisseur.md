@@ -1,5 +1,10 @@
 # ADR 0001 — Couche LLM multi-fournisseur, gratuite d'abord
 
+Statut : accepté. Révisé le 24 novembre 2026 (phase 0) : rôle `rerank` dédié sur Gemini
+Flash-Lite, chaîne de repli `agent` mistral → google → groq (si le prompt tient dans son
+budget) → openrouter, fournisseurs sans clé ignorés, emplacements `local` prévus pour `stt` et
+`rerank`, Ollama natif, sources du quota restant, traçage Langfuse via OpenTelemetry.
+
 ## Contexte
 - Le développement doit être gratuit : on utilise les offres gratuites de Mistral, Groq,
   Google Gemini, OpenRouter et des modèles locaux (Ollama). Chacune a des quotas limités
@@ -41,19 +46,33 @@
    | vision | google:gemini-3.8-flash | ollama:llava | bedrock:claude | bedrock:claude |
    | judge | google:gemini-3.8-flash | ollama:qwen3 | mistral:mistral-large-latest | mistral:mistral-large-latest |
    | embedding | mistral:mistral-embed | ollama:nomic-embed-text | mistral:mistral-embed | mistral:mistral-embed |
-   | rerank | llm (via `router`) | local (cross-encoder) | llm (via `router`) | llm (via `router`) |
-   | stt | groq:whisper-large-v3 | local (whisper.cpp) | groq:whisper-large-v3 | groq:whisper-large-v3 |
-   | fallback agent | groq → google → openrouter:`:free` | — | mistral → groq | mistral |
+   | rerank | google:gemini-3.5-flash-lite | local (cross-encoder) ¹ | google:gemini-3.5-flash-lite | google:gemini-3.5-flash-lite |
+   | stt | groq:whisper-large-v3 | local (whisper.cpp) ¹ | groq:whisper-large-v3 | groq:whisper-large-v3 |
+   | fallback agent | google → groq ² → openrouter:google/gemma-4-31b-it:free | — | mistral → groq ² | mistral |
    | fallback router | google → mistral | — | google | mistral |
+
+   ¹ Emplacement prévu, pas encore implémenté : sélectionné, il échoue au démarrage avec un
+   message clair qui indique la phase prévue et l'alternative (`LLM_RERANK=none`,
+   `LLM_STT=groq:…`). Le profil `local` n'est donc pas encore utilisable de bout en bout ; il
+   n'est pas exigé par l'acceptation des phases (profil `free`).
+   ² Groq n'est essayé que si le prompt tient dans `GROQ_MAX_PROMPT_TOKENS` (8 000 tokens/min
+   en offre gratuite) ; sinon le limiteur le saute et passe au suivant.
+
+   Le profil `local` utilise l'Ollama **natif** du Mac (`OLLAMA_BASE_URL=http://localhost:11434`),
+   pas un conteneur Docker : sur macOS, Docker n'a pas accès au GPU (Metal).
+
+   Dans toutes les chaînes, un fournisseur **sans clé** est retiré de la chaîne au démarrage,
+   avec un avertissement affiché par `pnpm llm:check`. Seule l'absence de clé du fournisseur
+   **principal** d'un rôle est une erreur.
 
 5. **Couverture gratuite** — chaque fonctionnalité fonctionne avec le profil `free` :
 
    | Fonctionnalité | Besoin | Gratuit avec |
    |---|---|---|
-   | 1.1 Assistant procédures | agent, embedding, rerank | Mistral, Groq |
+   | 1.1 Assistant procédures | agent, embedding, rerank | Mistral, Gemini Flash-Lite |
    | 1.2 Formation | agent, judge, stt | Mistral, Gemini, Groq Whisper |
    | 1.3 Interprète | router, stt, synthèse vocale | Groq, Groq Whisper, API Web Speech du navigateur |
-   | 2.1 Briefing · 2.2 Avis · 2.3 Surbooking | agent (outils MCP) | Mistral, fallback Groq |
+   | 2.1 Briefing · 2.2 Avis · 2.3 Surbooking | agent (outils MCP) | Mistral, fallback Gemini |
    | 3.1 Pannes en photo | vision | Gemini |
    | 3.2 Stocks · 3.3 Anti-gaspillage | agent (prévision calculée en code) | Mistral |
    | 3.4 Rapport vocal | stt, agent (outils MCP) | Groq Whisper, Mistral |
@@ -72,15 +91,28 @@
 
    AWS (Bedrock, AgentCore, EventBridge) n'apporte rien d'indispensable : c'est la vitrine
    « production » optionnelle de la phase 4.
-6. **Reranking sans fournisseur payant** : `rerank=llm` fait reclasser les 20 meilleurs
-   passages par le rôle `router` en une seule requête (sortie structurée : ids triés) ;
-   `rerank=local` utilise un cross-encoder exécuté en Node (transformers.js), gratuit et hors
-   ligne ; `rerank=none` désactive l'étape. Tout autre fournisseur de reranking s'ajoute comme un
-   fournisseur de plus.
+6. **Reranking sans fournisseur payant** : le rôle `rerank` est un rôle à part entière, avec
+   son propre modèle (`LLM_RERANK=fournisseur:modèle`). Dans le profil `free`, c'est
+   `google:gemini-3.5-flash-lite`, qui reclasse les 20 meilleurs passages en une seule requête
+   (sortie structurée : ids triés). Ce n'est **pas** le rôle `router` : Groq est limité à
+   8 000 tokens/min, trop peu pour 20 passages, et chez Google le quota gratuit est compté **par
+   modèle**, donc le reranking sur Flash-Lite ne consomme pas le quota de la vision et du juge
+   (Flash). `rerank=local` (cross-encoder exécuté en Node avec transformers.js, gratuit et hors
+   ligne) est un emplacement prévu, pas encore implémenté (erreur claire) ; `rerank=none`
+   désactive l'étape. Tout autre fournisseur de reranking s'ajoute comme un fournisseur de plus.
 7. **Économie des quotas gratuits**
    - **Limiteur de débit côté client** par fournisseur (requêtes/min, tokens/min, requêtes/jour,
      configurables dans `.env`) : on attend plutôt que de se faire refuser. Le compteur de quota
      consommé alimente l'écran « Modèles ».
+   - **Quota restant, avec sa source** (affiché par `pnpm llm:check` et l'écran « Modèles ») :
+     en-têtes de réponse pour Groq (`x-ratelimit-remaining-requests` = requêtes restantes **par
+     jour**, `x-ratelimit-remaining-tokens` = tokens restants **par minute**) et Mistral
+     (`X-RateLimit-Remaining`, seul en-tête documenté) ; compteur local pour Google et
+     OpenRouter, qui ne renvoient pas ces en-têtes. Le compteur local est stocké dans Redis (une
+     clé par fournisseur, par modèle et par jour) pour être partagé entre l'API, le worker et les
+     scripts, avec un repli en mémoire si Redis ne répond pas.
+   - **Budget de prompt pour Groq** : avant un appel, le nombre de tokens du prompt est estimé ;
+     au-delà de `GROQ_MAX_PROMPT_TOKENS`, Groq est sauté dans la chaîne (pas de 429 provoqué).
    - **Résilience** : retry avec backoff exponentiel sur 429/5xx, puis bascule sur la chaîne de
      fallback du rôle (`withFallbacks`), qui passe d'un fournisseur gratuit à un autre. Chaque
      bascule est loggée et taguée dans Langfuse.
@@ -107,12 +139,21 @@
     Une demande simple est servie par le rôle `router` ; une demande complexe par le rôle
     `agent`. Seuil et règle configurables, chaque décision tracée pour mesurer qualité et coût
     évité.
-12. **Observabilité** : chaque trace Langfuse porte `provider`, `model`, `role`, `profile`,
+12. **Observabilité** : le SDK JS de Langfuse (v4) repose sur OpenTelemetry (`NodeSDK` +
+    `LangfuseSpanProcessor`, puis `CallbackHandler` de `@langfuse/langchain`). Toute cette
+    configuration vit dans `packages/llm/src/tracing.ts`, qui exporte `initTracing()` (appelée
+    une fois au démarrage de chaque process serveur : API, worker, scripts ; jamais dans le web ni
+    le mobile), et `shutdownTracing()` pour vider les traces en fin de script. Sans clé Langfuse,
+    le traçage est désactivé sans erreur. L'échantillonnage (`LANGFUSE_SAMPLE_RATE`) passe par
+    `TraceIdRatioBasedSampler`. ESLint interdit `@langfuse/*` et `@opentelemetry/*` ailleurs.
+    Chaque trace Langfuse porte `provider`, `model`, `role`, `profile`,
     `feature`, `hotel`, `cache` (hit/miss), `fallback` (oui/non). Le coût est calculé à partir
     d'une table de prix par modèle (0 pour les offres gratuites, prix « catalogue » affiché à
     titre indicatif pour mesurer les économies).
 13. **Tests** : un fournisseur `fake` (réponses scriptées) pour les tests unitaires ; aucun
-    appel réseau en CI hors `evals:smoke`.
+    appel réseau en CI hors `evals:smoke`. Le test de contrat commun (point 14) appelle les vrais
+    fournisseurs **en local seulement** : chaque fournisseur sans clé est ignoré (test marqué
+    « skipped », pas en échec) ; en CI, il tourne avec le fournisseur `fake` et en mode `replay`.
 14. **Ajouter un fournisseur** = un fichier dans `providers/` (fabrique + capacités + limites
     par défaut), une entrée dans le registre, sa clé dans `.env.example`, et un test de contrat
     commun à tous les fournisseurs (appel simple, appel d'outil, sortie structurée, streaming).
@@ -129,7 +170,9 @@
     | OpenRouter | modèles `:free` | 20 req/min, 50 req/jour | secours seulement |
 
     Conséquence : le rôle `agent` (prompts longs du RAG) reste chez Mistral ; Groq sert au routage,
-    à la classification d'injection et à la transcription ; Gemini à la vision et au juge. Les
+    à la classification d'injection et à la transcription ; Gemini Flash à la vision et au juge,
+    Gemini Flash-Lite au reranking (quota séparé) ; Google est le premier repli du rôle `agent`,
+    Groq seulement pour les prompts courts. Les
     évals complètes se font en local avec le limiteur, et sont enregistrées (`record`) pour être
     rejouées.
 

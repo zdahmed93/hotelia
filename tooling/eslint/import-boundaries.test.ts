@@ -1,0 +1,69 @@
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { ESLint } from 'eslint';
+import { describe, expect, it } from 'vitest';
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const eslint = new ESLint({ cwd: repoRoot });
+
+/** Returns the no-restricted-imports messages for `code` linted as if it lived at `file`. */
+async function restrictedImports(code: string, file: string): Promise<string[]> {
+  const [result] = await eslint.lintText(code, { filePath: path.join(repoRoot, file) });
+  return (result?.messages ?? [])
+    .filter((m) => m.ruleId === 'no-restricted-imports')
+    .map((m) => m.message);
+}
+
+const providerImport = "import { ChatMistralAI } from '@langchain/mistralai';\n";
+const tracingImport = "import { LangfuseSpanProcessor } from '@langfuse/otel';\n";
+const llmImport = "import { getChatModel } from '@hotelia/llm';\n";
+
+describe('provider SDK boundary', () => {
+  it('rejects a provider SDK outside packages/llm/src/providers', async () => {
+    expect(await restrictedImports(providerImport, 'packages/agents/src/review.ts')).toHaveLength(
+      1,
+    );
+    expect(await restrictedImports(providerImport, 'packages/llm/src/models.ts')).toHaveLength(1);
+  });
+
+  it('rejects sub-paths and other provider SDKs', async () => {
+    const code = [
+      "import { ChatOpenAI } from '@langchain/openai';",
+      "import { Mistral } from '@mistralai/mistralai';",
+      "import Groq from 'groq-sdk';",
+      "import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime';",
+      '',
+    ].join('\n');
+    expect(await restrictedImports(code, 'apps/api/src/main.ts')).toHaveLength(4);
+  });
+
+  it('allows a provider SDK inside packages/llm/src/providers', async () => {
+    expect(
+      await restrictedImports(providerImport, 'packages/llm/src/providers/mistral.ts'),
+    ).toEqual([]);
+  });
+});
+
+describe('tracing boundary', () => {
+  it('rejects Langfuse and OpenTelemetry outside packages/llm/src/tracing.ts', async () => {
+    expect(await restrictedImports(tracingImport, 'apps/api/src/main.ts')).toHaveLength(1);
+    expect(
+      await restrictedImports(tracingImport, 'packages/llm/src/providers/mistral.ts'),
+    ).toHaveLength(1);
+  });
+
+  it('allows them in packages/llm/src/tracing.ts', async () => {
+    expect(await restrictedImports(tracingImport, 'packages/llm/src/tracing.ts')).toEqual([]);
+  });
+});
+
+describe('client apps boundary', () => {
+  it('rejects @hotelia/llm in the web and mobile apps', async () => {
+    expect(await restrictedImports(llmImport, 'apps/web/src/app/page.tsx')).toHaveLength(1);
+    expect(await restrictedImports(llmImport, 'apps/mobile/app/index.tsx')).toHaveLength(1);
+  });
+
+  it('allows @hotelia/llm on the server side', async () => {
+    expect(await restrictedImports(llmImport, 'apps/api/src/main.ts')).toEqual([]);
+  });
+});

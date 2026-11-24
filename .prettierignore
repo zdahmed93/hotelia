@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+node_modules
+dist
+build
+coverage
+.next
+.turbo
+.expo
+.llm-recordings
+# Hand-written French documents: keep their manual line wrapping
+*.md
+.claude

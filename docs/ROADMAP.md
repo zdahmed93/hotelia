@@ -13,8 +13,9 @@ Légende : ⭐ indispensable · ➕ fortement recommandé · 🎁 bonus
 
 ## Phase 0 — Fondations + couche LLM multi-fournisseur ⭐
 - [ ] Monorepo pnpm + Turborepo, TS strict, ESLint, Prettier, Vitest
-- [ ] `docker-compose.yml` : Postgres, Qdrant, Redis, Mailpit ; profils optionnels `local`
-      (Ollama) et `observability` (Langfuse auto-hébergé) ; par défaut, Langfuse Cloud (Hobby)
+- [ ] `docker-compose.yml` : Postgres, Qdrant, Redis, Mailpit ; profil optionnel
+      `observability` (Langfuse auto-hébergé) ; par défaut, Langfuse Cloud (Hobby). Ollama
+      tourne nativement sur le Mac, hors Docker (`OLLAMA_BASE_URL`)
 - [ ] `.env.example` → `.env`, validation Zod de la config au démarrage
 - [ ] `packages/llm` selon l'ADR 0001 :
   - [ ] registre + fournisseurs `mistral`, `groq`, `google`, `openrouter`, `ollama`, `fake`

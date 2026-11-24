@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Shared versions. React is pinned to the version bundled with Expo SDK 58 (the SDK of the
+# Expo Go app on the developer's iPhone) so that web and mobile use a single React copy.
+# Next.js 16.4 accepts react ^19.0.0, so the alignment is possible.
+catalog:
+  '@types/node': ^24.19.2
+  '@types/react': 19.3.0
+  react: 19.3.0
+  react-dom: 19.3.0
+  # typescript-eslint 8.74 supports typescript <6.1.0: stay on 6.0.x until it supports 7.
+  typescript: 6.0.3
+  vitest: ^5.1.1
+  zod: ^4.6.7

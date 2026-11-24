@@ -8,13 +8,13 @@ console du service au moment de t'en servir. Coût total du projet avec ce plan 
 
 | Brique | Service | Offre gratuite | Carte bancaire | Limite qui compte | Si on la dépasse |
 |---|---|---|---|---|---|
-| LLM agents (RAG, avis, surbooking…) | [Mistral](https://console.mistral.ai/) — Free mode | tous les modèles, quotas par modèle | non (vérification par téléphone) | ~1 requête/s par modèle | limiteur de débit, bascule vers Groq puis Gemini |
+| LLM agents (RAG, avis, surbooking…) | [Mistral](https://console.mistral.ai/) — Free mode | tous les modèles, quotas par modèle | non (vérification par téléphone) | ~1 requête/s par modèle | limiteur de débit, bascule vers Gemini, puis Groq (si le prompt tient dans son budget), puis OpenRouter |
 | Routage, classification, transcription | [Groq](https://console.groq.com/keys) — Free plan | gpt-oss-120b, Whisper, Prompt Guard | non | gpt-oss-120b : 8 000 tokens/min, 1 000 req/jour ; Whisper : 2 000 req/jour | prompts courts seulement ; bascule vers Gemini / Mistral |
-| Vision, juge des évals | [Google AI Studio](https://aistudio.google.com/apikey) | modèles Flash et Flash-Lite, Gemini Embedding 2 | non | ~10 req/min, ~1 500 req/jour | limiteur ; repli Mistral (vision) |
+| Vision, juge des évals, reranking, premier repli des agents | [Google AI Studio](https://aistudio.google.com/apikey) | modèles Flash et Flash-Lite, Gemini Embedding 2 | non | ~10 req/min, ~1 500 req/jour, **comptés par modèle** (Flash-Lite pour le reranking ne consomme pas le quota de Flash) | limiteur ; repli Mistral (vision) |
 | Secours | [OpenRouter](https://openrouter.ai/keys) | modèles `:free` | non | 50 req/jour | dernier recours |
-| Hors ligne (optionnel) | [Ollama](https://ollama.com/download) | illimité, sur ton PC | non | puissance de ton PC | — |
+| Hors ligne (optionnel) | [Ollama](https://ollama.com/download), installé nativement sur le Mac (pas dans Docker : pas de GPU Metal) | illimité, sur ton PC | non | puissance de ton PC | — |
 | Embeddings | Mistral (`mistral-embed`) | inclus dans le Free mode | non | idem Mistral | Gemini Embedding 2 ou Ollama (réindexation) |
-| Reranking | LLM via le rôle `router`, ou cross-encoder local (transformers.js) | gratuit | non | — | `LLM_RERANK=none` |
+| Reranking | rôle `rerank` dédié : Gemini Flash-Lite (`google:gemini-3.5-flash-lite`) ; cross-encoder local (transformers.js) prévu, pas encore implémenté | gratuit | non | quota Google de Flash-Lite | `LLM_RERANK=none` |
 | Observabilité | [Langfuse Cloud](https://cloud.langfuse.com) — Hobby | 50 000 unités/mois, 30 jours d'historique, 2 utilisateurs | non | ~7 unités par trace d'agent → ~7 000 traces/mois | `LANGFUSE_SAMPLE_RATE` ; auto-hébergement en option |
 | Base de données, vecteurs, files | PostgreSQL, Qdrant, Redis, Mailpit sous Docker | open source | non | RAM de ton PC / de la VM | — |
 | Démo en ligne : backend | [Oracle Cloud Always Free](https://www.oracle.com/cloud/free/) | VM ARM Ampere A1 : 4 cœurs, 24 Go de RAM, 200 Go de disque | **oui, vérification seulement** (pas de débit sans passage en payant) | ARM64 : images multi-architecture ; capacité parfois indisponible selon la région | réessayer plus tard ou dans une autre région |
