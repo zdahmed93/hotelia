@@ -210,6 +210,10 @@ clair sinon.
 - `docker compose up -d` — Postgres, Qdrant, Redis, Mailpit (Langfuse auto-hébergé :
   `--profile observability`, sinon Langfuse Cloud). Ollama n'est pas dans Docker : il tourne
   nativement sur le Mac (`ollama serve`, `OLLAMA_BASE_URL=http://localhost:11434`)
+- `pnpm db:migrate` / `pnpm db:seed` — appliquer les migrations Drizzle / créer les 4 comptes de
+  démo (mot de passe `DEMO_PASSWORD`) ; `pnpm db:generate` après un changement de
+  `packages/db/src/schema.ts` ; `pnpm db:studio` pour explorer la base. Port de Postgres :
+  `HOTELIA_PG_PORT` (si un Postgres natif occupe déjà 5432)
 - `pnpm dev` — lancer API, worker, serveur MCP et web en dev
 - `pnpm mobile` — lancer l'app mobile (`expo start`), à ouvrir dans Expo Go sur l'iPhone (QR code)
 - `pnpm mobile:tunnel` — idem sur un réseau qui isole les appareils (Wi-Fi d'entreprise) : Expo

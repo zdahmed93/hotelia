@@ -15,7 +15,11 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "llm:check": "pnpm --filter @hotelia/llm llm:check"
+    "llm:check": "pnpm --filter @hotelia/llm llm:check",
+    "db:generate": "pnpm --filter @hotelia/db db:generate",
+    "db:migrate": "pnpm --filter @hotelia/db db:migrate",
+    "db:seed": "pnpm --filter @hotelia/db db:seed",
+    "db:studio": "pnpm --filter @hotelia/db db:studio"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
