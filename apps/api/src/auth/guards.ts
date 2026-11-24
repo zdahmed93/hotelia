@@ -29,7 +29,9 @@ export class AccessTokenGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const [scheme, token] = (request.headers.authorization ?? '').split(' ');
-    const user = scheme === 'Bearer' && token ? this.accessTokens.verify(token) : undefined;
+    // The scheme is case-insensitive (RFC 7235).
+    const user =
+      scheme?.toLowerCase() === 'bearer' && token ? this.accessTokens.verify(token) : undefined;
     if (!user) throw new UnauthorizedException('Missing or invalid access token');
     request.user = user;
     return true;

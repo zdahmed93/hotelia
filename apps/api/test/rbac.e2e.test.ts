@@ -1,4 +1,6 @@
+import { createDatabase, hotels, users } from '@hotelia/db';
 import type { INestApplication } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { login, prepareDatabase, startApp, testConfig, type DemoRole } from './helpers.js';
@@ -44,6 +46,34 @@ describe.skipIf(!databaseUrl)('role-based access (RBAC)', () => {
     expect(await codes('gm')).toEqual(['AUR-LYS-01']);
     expect(await codes('owner')).toEqual(['AUR-LYS-01', 'AUR-LYS-02']);
     expect(await codes('admin')).toEqual(['AUR-LYS-01', 'AUR-LYS-02']);
+  });
+
+  it('GET /me reads role and hotel from the database, not from the token', async () => {
+    // Léa moves to the other hotel while her access token still says AUR-LYS-01.
+    const database = createDatabase(databaseUrl ?? '', { max: 1 });
+    try {
+      const [target] = await database.db.select().from(hotels).where(eq(hotels.code, 'AUR-LYS-02'));
+      const [previous] = await database.db
+        .select()
+        .from(users)
+        .where(eq(users.email, 'lea@hotelia.example'));
+      await database.db
+        .update(users)
+        .set({ hotelId: target?.id ?? null })
+        .where(eq(users.email, 'lea@hotelia.example'));
+      try {
+        const me = await get('/me', 'staff').expect(200);
+        expect(me.body.hotelId).toBe(target?.id);
+        expect(me.body.hotels.map((h: { code: string }) => h.code)).toEqual(['AUR-LYS-02']);
+      } finally {
+        await database.db
+          .update(users)
+          .set({ hotelId: previous?.hotelId ?? null })
+          .where(eq(users.email, 'lea@hotelia.example'));
+      }
+    } finally {
+      await database.close();
+    }
   });
 
   it('GET /me lists the same hotels as GET /hotels', async () => {

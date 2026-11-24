@@ -12,7 +12,9 @@ export function databaseTestEnv(): Record<string, string> {
   const parsed: Record<string, string | undefined> = existsSync(rootEnv)
     ? parseEnv(readFileSync(rootEnv, 'utf8'))
     : {};
-  const env: Record<string, string> = {};
+  // One id per `vitest` run (the main process): every test database of this run carries it, so
+  // two runs at the same time (two terminals, two agents) never wipe each other's data.
+  const env: Record<string, string> = { HOTELIA_TEST_RUN: String(process.pid) };
   for (const name of ['DATABASE_URL', 'TEST_DATABASE_URL']) {
     const value = process.env[name] ?? parsed[name];
     if (value) env[name] = value;

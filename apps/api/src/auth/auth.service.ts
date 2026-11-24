@@ -1,11 +1,21 @@
 import { hashPassword, users, verifyPassword, type Database, type User } from '@hotelia/db';
 import type { AuthUser, ClientType } from '@hotelia/shared';
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+  type OnModuleInit,
+} from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import type { ApiConfig } from '../config.js';
 import { API_CONFIG, DATABASE } from '../tokens.js';
 import { AccessTokenService } from './access-token.service.js';
-import { RefreshTokenService, type IssuedRefreshToken } from './refresh-token.service.js';
+import {
+  RefreshTokenService,
+  type IssuedRefreshToken,
+  type Requester,
+} from './refresh-token.service.js';
 
 export interface Session {
   accessToken: string;
@@ -17,6 +27,7 @@ export interface Session {
 
 const INVALID_CREDENTIALS = 'Invalid e-mail or password';
 const INVALID_SESSION = 'Session expired, please sign in again';
+const REFRESH_IN_PROGRESS = 'This session was just refreshed by the same client, retry';
 
 export function toAuthUser(user: User): AuthUser {
   return {
@@ -29,7 +40,7 @@ export function toAuthUser(user: User): AuthUser {
 }
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
   /** Hash checked when the account does not exist, so both cases take the same time. */
   private dummyHash: Promise<string> | undefined;
 
@@ -40,16 +51,31 @@ export class AuthService {
     @Inject(RefreshTokenService) private readonly refreshTokens: RefreshTokenService,
   ) {}
 
-  async login(email: string, password: string, client: ClientType): Promise<Session> {
-    const [user] = await this.database.db.select().from(users).where(eq(users.email, email));
-    const hash = user?.passwordHash ?? (await (this.dummyHash ??= hashPassword(randomPassword())));
-    const valid = await verifyPassword(hash, password);
-    if (!user || !valid || user.disabledAt) throw new UnauthorizedException(INVALID_CREDENTIALS);
-    return this.openSession(user, client, await this.refreshTokens.issue(user.id, client));
+  /** Computed at startup, so the first unknown-account login is not slower (timing signal). */
+  async onModuleInit(): Promise<void> {
+    await this.dummy();
   }
 
-  async refresh(token: string): Promise<Session> {
-    const rotation = await this.refreshTokens.rotate(token);
+  async login(
+    email: string,
+    password: string,
+    client: ClientType,
+    requester: Requester,
+  ): Promise<Session> {
+    const [user] = await this.database.db.select().from(users).where(eq(users.email, email));
+    const hash = user?.passwordHash ?? (await this.dummy());
+    const valid = await verifyPassword(hash, password);
+    if (!user || !valid || user.disabledAt) throw new UnauthorizedException(INVALID_CREDENTIALS);
+    return this.openSession(
+      user,
+      client,
+      await this.refreshTokens.issue(user.id, client, requester),
+    );
+  }
+
+  async refresh(token: string, requester: Requester): Promise<Session> {
+    const rotation = await this.refreshTokens.rotate(token, requester);
+    if (rotation.status === 'duplicate') throw new ConflictException(REFRESH_IN_PROGRESS);
     if (rotation.status !== 'rotated') throw new UnauthorizedException(INVALID_SESSION);
     const [user] = await this.database.db.select().from(users).where(eq(users.id, rotation.userId));
     if (!user || user.disabledAt) {
@@ -61,6 +87,10 @@ export class AuthService {
 
   async logout(token: string | undefined): Promise<void> {
     if (token) await this.refreshTokens.revokeSession(token);
+  }
+
+  private dummy(): Promise<string> {
+    return (this.dummyHash ??= hashPassword(randomPassword()));
   }
 
   private openSession(user: User, client: ClientType, refresh: IssuedRefreshToken): Session {

@@ -123,6 +123,21 @@ describe('createApiClient', () => {
     expect(handlers.onSessionExpired).toHaveBeenCalledTimes(1);
   });
 
+  it('a transient refresh failure (thrown) keeps the session: 401 returned, no sign-out', async () => {
+    const { fetch, calls } = fakeFetch(() => json(401, {}));
+    const handlers = {
+      ...auth('expired'),
+      refresh: vi.fn(async () => {
+        throw new Error('429 or network error');
+      }),
+    };
+    const api = createApiClient({ baseUrl: 'http://api.test', auth: handlers, fetch });
+    const { response } = await api.GET('/me');
+    expect(response.status).toBe(401);
+    expect(calls).toHaveLength(1);
+    expect(handlers.onSessionExpired).not.toHaveBeenCalled();
+  });
+
   it('works without auth handlers (public calls)', async () => {
     const { fetch, calls } = fakeFetch(() => json(200, { status: 'ok', database: 'up' }));
     const api = createApiClient({ baseUrl: 'http://api.test', fetch });

@@ -133,6 +133,16 @@
               }
             }
           },
+          "409": {
+            "description": "The same client refreshed this session a moment ago (another tab): retry once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too many attempts",
             "content": {

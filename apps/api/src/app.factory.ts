@@ -17,8 +17,12 @@ export async function createApp(
   options: CreateAppOptions = {},
 ): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config), {
+    // JSON bodies only: no urlencoded parser, so an HTML form on another site cannot post a
+    // login (login CSRF) or any other request with a body.
+    bodyParser: false,
     ...(options.logger === false ? { logger: false } : {}),
   });
+  app.useBodyParser('json', { limit: '100kb' });
   // Client IP for the rate limiter: see API_TRUST_PROXY (X-Forwarded-For ignored by default).
   app.set('trust proxy', config.trustProxy);
   app.disable('x-powered-by');

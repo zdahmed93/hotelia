@@ -7,6 +7,7 @@ export default defineProject({
     environment: 'node',
     include: ['test/**/*.test.ts'],
     env: databaseTestEnv(),
+    globalSetup: ['test/global-setup.ts'],
     // Integration tests share one database: run files one at a time.
     fileParallelism: false,
   },

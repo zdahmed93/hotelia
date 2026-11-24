@@ -6,6 +6,7 @@ import {
 } from '@hotelia/shared';
 import {
   Body,
+  ConflictException,
   Controller,
   HttpCode,
   HttpStatus,
@@ -25,6 +26,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import type { ApiConfig } from '../config.js';
 import { API_CONFIG } from '../tokens.js';
 import { AuthService, type Session } from './auth.service.js';
+import type { Requester } from './refresh-token.service.js';
 import { Public } from './decorators.js';
 
 /** Login attempts per account + client IP (repeated guesses on one account). */
@@ -33,6 +35,10 @@ export const LOGIN_THROTTLER = 'auth-login';
 export const LOGIN_IP_THROTTLER = 'auth-login-ip';
 /** Refresh and logout, per client IP and per route. */
 export const SESSION_THROTTLER = 'auth-session';
+
+function requester(req: Request): Requester {
+  return { ip: req.ip ?? 'unknown', userAgent: req.get('user-agent') ?? '' };
+}
 
 /**
  * /auth/*: public, rate limited per client IP (named throttlers: login attempts on one side,
@@ -58,9 +64,10 @@ export class AuthController {
   @ApiErrorResponses(400, 401, 429)
   async login(
     @Body(new ZodValidationPipe(loginRequestSchema)) body: z.output<typeof loginRequestSchema>,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthResponse> {
-    const session = await this.auth.login(body.email, body.password, body.client);
+    const session = await this.auth.login(body.email, body.password, body.client, requester(req));
     return this.respond(session, res);
   }
 
@@ -73,7 +80,7 @@ export class AuthController {
   })
   @ApiJsonBody('RefreshRequest')
   @ApiJsonResponse(200, 'AuthResponse', 'New access token; the refresh token is rotated')
-  @ApiErrorResponses(400, 401, 429)
+  @ApiErrorResponses(400, 401, 409, 429)
   async refresh(
     @Body(new ZodValidationPipe(refreshRequestSchema)) body: z.output<typeof refreshRequestSchema>,
     @Req() req: Request,
@@ -82,9 +89,11 @@ export class AuthController {
     const token = this.presentedToken(body.client, body.refreshToken, req);
     if (!token) throw new UnauthorizedException('Session expired, please sign in again');
     try {
-      return this.respond(await this.auth.refresh(token), res);
+      return this.respond(await this.auth.refresh(token, requester(req)), res);
     } catch (error) {
-      if (body.client === 'web') this.clearCookie(res);
+      // A 409 (same client refreshed a moment ago, e.g. another tab) must keep the cookie the
+      // winning request just set; any other failure ends the web session.
+      if (body.client === 'web' && !(error instanceof ConflictException)) this.clearCookie(res);
       throw error;
     }
   }

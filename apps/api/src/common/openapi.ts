@@ -45,6 +45,7 @@ export const ApiProtected = () => applyDecorators(ApiBearerAuth('bearer'), ApiEr
 const ERROR_DESCRIPTIONS: Readonly<Record<number, string>> = {
   400: 'Invalid request body',
   401: 'Missing, invalid or expired credentials',
+  409: 'The same client refreshed this session a moment ago (another tab): retry once',
   403: 'Role not allowed',
   429: 'Too many attempts',
 };

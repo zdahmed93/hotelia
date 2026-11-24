@@ -71,9 +71,10 @@ export const ownerHotels = pgTable(
 );
 
 /**
- * Refresh tokens: only a SHA-256 hash is stored. Rotation: each refresh revokes the presented
- * token and issues a new one in the same family; presenting an already rotated token revokes
- * the whole family (reuse detection).
+ * Refresh tokens: only an HMAC-SHA256 of the token (keyed with JWT_REFRESH_SECRET) is stored.
+ * Rotation: each refresh revokes the presented token and issues a new one in the same family;
+ * presenting an already rotated token revokes the whole family (reuse detection), except a
+ * duplicate from the very client that rotated it, within a few seconds (concurrent tabs).
  */
 export const refreshTokens = pgTable(
   'refresh_tokens',
@@ -88,6 +89,8 @@ export const refreshTokens = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     replacedById: uuid('replaced_by_id'),
+    /** HMAC of the client IP and User-Agent that obtained this token (never stored in clear). */
+    clientFingerprint: text('client_fingerprint'),
     createdAt: createdAt(),
   },
   (t) => [

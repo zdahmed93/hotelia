@@ -14,7 +14,11 @@ export type ApiClient = Client<paths>;
  */
 export interface AuthHandlers {
   getAccessToken: () => string | undefined;
-  /** Gets a new access token (rotating the refresh token); undefined when the session is over. */
+  /**
+   * Gets a new access token (rotating the refresh token). Resolves undefined only when the
+   * session is over (401); throws on a transient failure (429, 5xx, network), which keeps the
+   * session and just returns the original 401 to the caller.
+   */
   refresh: () => Promise<string | undefined>;
   /** Called once when a refresh fails: the app signs the user out. */
   onSessionExpired?: () => void;
@@ -71,7 +75,12 @@ export function authMiddleware(
       originals.delete(id);
       if (response.status !== 401 || !original || isAuthRoute(request)) return response;
 
-      const token = await refreshOnce();
+      let token: string | undefined;
+      try {
+        token = await refreshOnce();
+      } catch {
+        return response;
+      }
       if (!token) {
         auth.onSessionExpired?.();
         return response;

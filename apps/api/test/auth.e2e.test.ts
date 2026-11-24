@@ -97,7 +97,37 @@ describe.skipIf(!databaseUrl)('authentication', () => {
     });
   });
 
+  describe('request bodies', () => {
+    it('login only accepts JSON: an HTML form post (login CSRF) opens no session', async () => {
+      const res = await http()
+        .post('/auth/login')
+        .type('form')
+        .send({ email: DEMO.gm, password: TEST_DEMO_PASSWORD })
+        .expect(400);
+      expect(res.headers['set-cookie']).toBeUndefined();
+    });
+
+    it('malformed JSON is a 400 and an oversized body a 413, never a 500', async () => {
+      const malformed = await http()
+        .post('/auth/login')
+        .set('Content-Type', 'application/json')
+        .send('{"email": ')
+        .expect(400);
+      expect(malformed.body).toMatchObject({ statusCode: 400, error: 'Bad Request' });
+      const huge = await http()
+        .post('/auth/login')
+        .send({ email: DEMO.gm, password: 'x'.repeat(200_000) })
+        .expect(413);
+      expect(huge.body).toMatchObject({ statusCode: 413, error: 'Payload Too Large' });
+    });
+  });
+
   describe('access token', () => {
+    it('the bearer scheme is case-insensitive (RFC 7235)', async () => {
+      const { accessToken } = await login(app, 'gm');
+      await http().get('/me').set('Authorization', `bearer ${accessToken}`).expect(200);
+    });
+
     it('GET /me requires a bearer token', async () => {
       await http().get('/me').expect(401);
       await http().get('/me').set('Authorization', 'Bearer not-a-jwt').expect(401);
@@ -173,24 +203,61 @@ describe.skipIf(!databaseUrl)('authentication', () => {
         .expect(401);
     });
 
-    it('within the grace period, a duplicate refresh is refused without killing the session', async () => {
-      // Two tabs (or React strict mode) refreshing with the same cookie at the same time.
-      const graceApp = await startApp(
-        testConfig(databaseUrl ?? '', { AUTH_REFRESH_REUSE_GRACE_SECONDS: '10' }),
-      );
-      try {
-        const post = (refreshToken: string) =>
-          request(graceApp.getHttpServer())
-            .post('/auth/refresh')
-            .send({ client: 'mobile', refreshToken });
+    describe('grace period for concurrent refreshes (two tabs, React strict mode)', () => {
+      let graceApp: INestApplication;
+      const refreshAs = (userAgent: string, body: object, cookie?: string) => {
+        const req = request(graceApp.getHttpServer())
+          .post('/auth/refresh')
+          .set('User-Agent', userAgent)
+          .send(body);
+        return cookie ? req.set('Cookie', cookie) : req;
+      };
+
+      beforeAll(async () => {
+        graceApp = await startApp(
+          testConfig(databaseUrl ?? '', { AUTH_REFRESH_REUSE_GRACE_SECONDS: '10' }),
+        );
+      });
+      afterAll(async () => {
+        await graceApp?.close();
+      });
+
+      it('same client: the duplicate gets 409 and the session survives', async () => {
         const { refreshToken } = await login(graceApp, 'gm', 'mobile');
-        const winner = await post(refreshToken ?? '').expect(200);
-        await post(refreshToken ?? '').expect(401);
-        // The session survives: the winner's new token still works.
-        await post(winner.body.refreshToken as string).expect(200);
-      } finally {
-        await graceApp.close();
-      }
+        const body = { client: 'mobile', refreshToken };
+        const winner = await refreshAs('tab', body).expect(200);
+        const duplicate = await refreshAs('tab', body).expect(409);
+        expect(duplicate.body).toMatchObject({ statusCode: 409, error: 'Conflict' });
+        await refreshAs('tab', { client: 'mobile', refreshToken: winner.body.refreshToken }).expect(
+          200,
+        );
+      });
+
+      it('web: the duplicate does not clear the winner cookie', async () => {
+        const agent = 'browser-tab';
+        const signedIn = await request(graceApp.getHttpServer())
+          .post('/auth/login')
+          .set('User-Agent', agent)
+          .send({ email: DEMO.staff, password: TEST_DEMO_PASSWORD })
+          .expect(200);
+        const cookie = refreshCookie(signedIn);
+        const winner = await refreshAs(agent, {}, cookie).expect(200);
+        const duplicate = await refreshAs(agent, {}, cookie).expect(409);
+        expect(duplicate.headers['set-cookie']).toBeUndefined();
+        await refreshAs(agent, {}, refreshCookie(winner)).expect(200);
+      });
+
+      it('another client within the grace period is a theft: the whole session is revoked', async () => {
+        const { refreshToken } = await login(graceApp, 'owner', 'mobile');
+        const body = { client: 'mobile', refreshToken };
+        // The attacker rotates first; the victim (another device) comes right after.
+        const attacker = await refreshAs('attacker-device', body).expect(200);
+        await refreshAs('victim-phone', body).expect(401);
+        await refreshAs('attacker-device', {
+          client: 'mobile',
+          refreshToken: attacker.body.refreshToken,
+        }).expect(401);
+      });
     });
 
     it('concurrent refreshes with the same token: only one wins', async () => {

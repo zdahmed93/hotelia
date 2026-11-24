@@ -25,7 +25,9 @@ export class HotelsController {
   async me(@CurrentUser() caller: AuthContext): Promise<MeResponse> {
     const [user] = await this.database.db.select().from(users).where(eq(users.id, caller.id));
     if (!user || user.disabledAt) throw new UnauthorizedException('Account not available');
-    return { ...toAuthUser(user), hotels: await this.access.visibleHotels(caller) };
+    // Role and hotel from the database, not from the (up to 15 min old) token.
+    const current = { id: user.id, role: user.role, hotelId: user.hotelId };
+    return { ...toAuthUser(user), hotels: await this.access.visibleHotels(current) };
   }
 
   @Get('hotels')
