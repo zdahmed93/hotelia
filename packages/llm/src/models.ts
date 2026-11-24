@@ -39,10 +39,12 @@ import {
   type ResolvedSetup,
 } from './registry.js';
 import {
+  RETRY_SKIPPED_TAG,
   TimeoutError,
   describeError,
   isLongRateLimit,
   raceAbort,
+  scarceDailyQuotaReason,
   timeoutSignal,
   withRetry,
   type FallbackEvent,
@@ -277,6 +279,7 @@ export class LlmClient {
   private async directCall<T>(
     role: Role,
     model: ResolvedModel,
+    tags: CallTags,
     tokens: number,
     signal: AbortSignal | undefined,
     call: (signal: AbortSignal) => Promise<T>,
@@ -308,6 +311,16 @@ export class LlmClient {
           logger.warn(
             `role ${role}: ${model.spec} retry ${attempt}/${config.LLM_MAX_RETRIES} in ${delayMs} ms after ${describeError(error)}`,
           ),
+        noTransientRetry: () => scarceDailyQuotaReason(this.scopeOf(model).limits),
+        onNoRetry: ({ error, reason }) => {
+          const message = `role ${role}: ${model.spec} not retried after ${describeError(error)} (${reason})`;
+          logger.warn(message);
+          this.runtime.tracer.event('retry.skipped', this.traceTags(role, model, tags), {
+            level: 'WARNING',
+            message,
+            tags: [RETRY_SKIPPED_TAG],
+          });
+        },
       },
     );
   }
@@ -347,7 +360,7 @@ export class LlmClient {
             this.traceTags('embedding', model, tags),
             { kind, count: texts.length },
             () =>
-              this.directCall('embedding', model, tokens, undefined, async () => {
+              this.directCall('embedding', model, tags, tokens, undefined, async () => {
                 const inner = await create();
                 if (kind === 'query') return [await inner.embedQuery(texts[0] ?? '')];
                 return inner.embedDocuments(texts);
@@ -453,7 +466,7 @@ export class LlmClient {
               this.traceTags('stt', model, tags),
               { bytes: audio.data.length, language: options.language },
               () =>
-                this.directCall('stt', model, 0, options.signal, (signal) =>
+                this.directCall('stt', model, tags, 0, options.signal, (signal) =>
                   transcriber.transcribe(audio, { ...options, signal }),
                 ),
               (t) => t.text,

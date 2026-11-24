@@ -130,6 +130,10 @@ gratuits (`pnpm llm:check`, point 15) : l'offre gratuite de Mistral ne donne pas
    - **Résilience** : retry avec backoff exponentiel sur 429/5xx, puis bascule sur la chaîne de
      fallback du rôle (`withFallbacks`), qui passe d'un fournisseur gratuit à un autre. Chaque
      bascule est loggée et taguée dans Langfuse.
+   - **Pas de retry sur un quota journalier minuscule** : si le limiteur connaît un quota
+     ≤ 100 requêtes/jour pour le modèle (`SCARCE_DAILY_QUOTA`, ex. `gemini-3.8-flash` à 20), une
+     erreur 5xx ou réseau n'est pas réessayée (Google compte aussi les requêtes en échec) : on
+     passe directement au modèle suivant de la chaîne ; les 429 gardent leur règle.
    - **Enregistrement / rejeu** (`LLM_RECORD_MODE`) : `record` stocke les réponses réelles sur
      disque (clé = hash du rôle, du modèle et des messages) ; `replay` les rejoue sans réseau.
      Utilisé pour les tests e2e, la CI et les démos hors connexion.

@@ -8,10 +8,12 @@ import {
   type AttemptFailure,
 } from './errors.js';
 import type { Logger } from './logger.js';
+import type { RateLimits } from './ratelimit.js';
 
 /**
  * Resilience (ADR 0001, point 7): retry with exponential backoff and jitter on 429/5xx and
  * network errors (honouring Retry-After), then the next model of the role's fallback chain.
+ * Exception: models with a scarce daily quota never retry transient (non-429) errors.
  */
 
 export type ErrorKind =
@@ -50,6 +52,28 @@ export function isLongRateLimit(error: unknown): boolean {
     (info.daily === true || (info.retryAfterMs ?? 0) >= LONG_RETRY_AFTER_MS)
   );
 }
+
+/**
+ * A daily quota at or below this many requests is "scarce": Google counts failed requests
+ * ("high demand" 503s included) against it — measured on gemini-3.8-flash, 20 requests/day —
+ * so retrying a 5xx or a network error there burns the day's quota for nothing. Such a model
+ * goes straight to the next model of the chain (or fails the role if there is none). 429s keep
+ * their own rule: per-minute ones are retried after Retry-After, per-day ones never.
+ */
+export const SCARCE_DAILY_QUOTA = 100;
+
+/**
+ * Why transient errors must not be retried on a model with these limits (the limiter's limits:
+ * provider defaults tightened by response headers), or undefined if retrying is fine.
+ */
+export function scarceDailyQuotaReason(limits: RateLimits): string | undefined {
+  const { rpd } = limits;
+  if (rpd === undefined || rpd > SCARCE_DAILY_QUOTA) return undefined;
+  return `daily quota of ${rpd} requests/day ≤ ${SCARCE_DAILY_QUOTA}: failed requests count against it`;
+}
+
+/** Langfuse tag of the `retry.skipped` event emitted when scarceDailyQuotaReason applies. */
+export const RETRY_SKIPPED_TAG = 'retry:skipped-scarce-quota';
 
 export class TimeoutError extends Error {
   override readonly name = 'TimeoutError';
@@ -244,6 +268,13 @@ export interface RetryOptions {
   maxRetryAfterMs?: number;
   signal?: AbortSignal;
   onRetry?: (info: { attempt: number; delayMs: number; error: unknown }) => void;
+  /**
+   * Asked when a transient non-429 error (5xx, network) would be retried: a returned reason
+   * means "do not retry" (e.g. scarceDailyQuotaReason); the error is rethrown at once.
+   */
+  noTransientRetry?: () => string | undefined;
+  /** Called when a retryable error is rethrown because of `noTransientRetry`. */
+  onNoRetry?: (info: { attempt: number; error: unknown; reason: string }) => void;
 }
 
 /** Exponential backoff with "equal jitter": half fixed, half random. */
@@ -267,6 +298,8 @@ export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions):
     maxRetryAfterMs = 30_000,
     signal,
     onRetry,
+    noTransientRetry,
+    onNoRetry,
   } = options;
   for (let attempt = 0; ; attempt += 1) {
     try {
@@ -274,6 +307,13 @@ export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions):
     } catch (error) {
       const info = classifyError(error);
       if (!info.retryable || attempt >= maxRetries) throw error;
+      if (info.kind !== 'rate_limit') {
+        const reason = noTransientRetry?.();
+        if (reason !== undefined) {
+          onNoRetry?.({ attempt: attempt + 1, error, reason });
+          throw error;
+        }
+      }
       if (info.retryAfterMs !== undefined && info.retryAfterMs > maxRetryAfterMs) throw error;
       const delayMs =
         info.retryAfterMs !== undefined

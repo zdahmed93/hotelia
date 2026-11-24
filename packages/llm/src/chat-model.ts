@@ -33,11 +33,13 @@ import {
   type ToolCallingAware,
 } from './structured.js';
 import {
+  RETRY_SKIPPED_TAG,
   TimeoutError,
   describeError,
   isLongRateLimit,
   raceAbort,
   runChain,
+  scarceDailyQuotaReason,
   timeoutSignal,
   withRetry,
   type FallbackEvent,
@@ -257,8 +259,12 @@ export class HoteliaChatModel
   }
 
   private traceScope(candidate: ChatCandidate, index: number): TraceScope {
+    return this.runtime.tracer.scope(this.traceTags(candidate, index));
+  }
+
+  private traceTags(candidate: ChatCandidate, index: number): TraceTags {
     const primary = this.candidates[0];
-    const tags: TraceTags = {
+    return {
       provider: candidate.provider,
       model: candidate.model,
       role: this.role,
@@ -269,12 +275,12 @@ export class HoteliaChatModel
       ...(this.callTags.hotel === undefined ? {} : { hotel: this.callTags.hotel }),
       ...(index > 0 && primary !== undefined ? { fallbackFrom: primary.spec } : {}),
     };
-    return this.runtime.tracer.scope(tags);
   }
 
   /** Budget check, then retry(limiter + call). */
   private async attempt<T>(
     candidate: ChatCandidate,
+    index: number,
     tokens: number,
     signal: AbortSignal | undefined,
     call: (timeout: AbortSignal) => Promise<T>,
@@ -311,6 +317,16 @@ export class HoteliaChatModel
           logger.warn(
             `role ${this.role}: ${candidate.spec} retry ${attempt}/${config.LLM_MAX_RETRIES} in ${delayMs} ms after ${describeError(error)}`,
           ),
+        noTransientRetry: () => scarceDailyQuotaReason(candidate.scope().limits),
+        onNoRetry: ({ error, reason }) => {
+          const message = `role ${this.role}: ${candidate.spec} not retried after ${describeError(error)} (${reason})`;
+          logger.warn(message);
+          this.runtime.tracer.event('retry.skipped', this.traceTags(candidate, index), {
+            level: 'WARNING',
+            message,
+            tags: [RETRY_SKIPPED_TAG],
+          });
+        },
       },
     );
   }
@@ -327,7 +343,7 @@ export class HoteliaChatModel
     const result = await runChain(
       this.candidates,
       (candidate, index) =>
-        this.attempt(candidate, tokens, options.signal, async (signal) => {
+        this.attempt(candidate, index, tokens, options.signal, async (signal) => {
           const runnable = await this.bound(candidate, options);
           const scope = this.traceScope(candidate, index);
           return scope.run(() =>
@@ -438,7 +454,7 @@ export class HoteliaChatModel
     const started = await runChain(
       this.candidates,
       (candidate, index) =>
-        this.attempt(candidate, tokens, options.signal, async () => {
+        this.attempt(candidate, index, tokens, options.signal, async () => {
           // The timeout covers the whole stream, so it is armed here and cleared at the end.
           const timer = timeoutSignal(config.LLM_TIMEOUT_MS, options.signal);
           try {

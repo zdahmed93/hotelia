@@ -13,6 +13,8 @@ import {
   describeError,
   isLongRateLimit,
   retryAfterMs,
+  scarceDailyQuotaReason,
+  SCARCE_DAILY_QUOTA,
   withRetry,
 } from '../src/resilience.js';
 import { httpError, testClient as baseTestClient } from './helpers.js';
@@ -405,6 +407,143 @@ describe('daily quota refused by the provider', () => {
       expect(clock.sleeps, shape).toEqual([]);
       expect(logger.warnings.join('\n'), shape).not.toMatch(/retry \d/);
     }
+  });
+});
+
+describe('transient errors on a model with a scarce daily quota', () => {
+  // Google counts failed requests ("high demand" 503s included) against the daily quota:
+  // on gemini-3.8-flash (20 requests/day) each retry would burn 5 % of the day.
+  const SCARCE_CHAIN = {
+    MISTRAL_API_KEY: undefined,
+    LLM_AGENT: 'google:gemini-3.8-flash',
+    LLM_AGENT_FALLBACKS: 'groq:openai/gpt-oss-120b',
+  };
+
+  it('the threshold is read from the daily limit known to the limiter', () => {
+    expect(SCARCE_DAILY_QUOTA).toBe(100);
+    expect(scarceDailyQuotaReason({ rpm: 5, rpd: 20 })).toContain('20 requests/day');
+    expect(scarceDailyQuotaReason({ rpd: 100 })).toBeDefined();
+    expect(scarceDailyQuotaReason({ rpd: 101 })).toBeUndefined();
+    expect(scarceDailyQuotaReason({ rpm: 5 })).toBeUndefined();
+  });
+
+  it('a 503 on a model with 20 requests/day: 1 call, no sleep, the fallback answers, the log and the trace say why', async () => {
+    let googleCalls = 0;
+    const { client, clock, logger, tracer } = testClient(SCARCE_CHAIN, {
+      google: () => {
+        googleCalls += 1;
+        throw httpError(503);
+      },
+      groq: () => 'groq',
+    });
+    const answer = await client.getChatModel('agent', { feature: '3.1' }).invoke('Hello');
+    expect(answer.text).toBe('groq');
+    expect(googleCalls).toBe(1);
+    expect(clock.sleeps).toEqual([]);
+    const warnings = logger.warnings.join('\n');
+    expect(warnings).not.toMatch(/retry \d/);
+    expect(warnings).toContain(
+      'role agent: google:gemini-3.8-flash not retried after server 503: 503 simulated provider error (daily quota of 20 requests/day',
+    );
+    expect(warnings).toContain('falling back to groq:openai/gpt-oss-120b');
+    expect(tracer.events).toContainEqual(
+      expect.objectContaining({
+        name: 'retry.skipped',
+        tags: expect.objectContaining({
+          provider: 'google',
+          model: 'gemini-3.8-flash',
+          role: 'agent',
+          feature: '3.1',
+        }) as unknown,
+        details: expect.objectContaining({
+          level: 'WARNING',
+          message: expect.stringContaining('20 requests/day') as unknown,
+          tags: ['retry:skipped-scarce-quota'],
+        }) as unknown,
+      }),
+    );
+  });
+
+  it('a network error on the same model is not retried either; streaming follows the same rule', async () => {
+    let googleCalls = 0;
+    const { client, clock } = testClient(SCARCE_CHAIN, {
+      google: () => {
+        googleCalls += 1;
+        throw Object.assign(new Error('fetch failed'), { code: 'ECONNRESET' });
+      },
+      groq: () => 'groq',
+    });
+    const agent = client.getChatModel('agent');
+    expect((await agent.invoke('Hello')).text).toBe('groq');
+    let streamed = '';
+    for await (const chunk of await agent.stream('Hello')) streamed += chunk.text;
+    expect(streamed).toBe('groq');
+    expect(googleCalls).toBe(2);
+    expect(clock.sleeps).toEqual([]);
+  });
+
+  it('without a fallback the role fails at once (vision has no default chain)', async () => {
+    let googleCalls = 0;
+    const { client, clock } = testClient(
+      { LLM_VISION: 'google:gemini-3.8-flash' },
+      {
+        google: () => {
+          googleCalls += 1;
+          throw httpError(503);
+        },
+      },
+    );
+    await expect(client.getChatModel('vision').invoke('Hello')).rejects.toBeInstanceOf(
+      AllModelsFailedError,
+    );
+    expect(googleCalls).toBe(1);
+    expect(clock.sleeps).toEqual([]);
+  });
+
+  it('the same 503 on a model with a large daily quota is still retried', async () => {
+    let googleCalls = 0;
+    const { client, clock } = testClient(
+      { ...SCARCE_CHAIN, LLM_AGENT: 'google:gemini-3.5-flash-lite' },
+      {
+        google: () => {
+          googleCalls += 1;
+          throw httpError(503);
+        },
+        groq: () => 'groq',
+      },
+    );
+    expect((await client.getChatModel('agent').invoke('Hello')).text).toBe('groq');
+    expect(googleCalls).toBe(4); // 1 call + LLM_MAX_RETRIES (3)
+    expect(clock.sleeps).toHaveLength(3);
+  });
+
+  it('a per-minute 429 with a short Retry-After is still retried on the scarce model', async () => {
+    let googleCalls = 0;
+    const { client, clock } = testClient(SCARCE_CHAIN, {
+      google: () => {
+        googleCalls += 1;
+        if (googleCalls === 1) throw httpError(429, { 'retry-after': '13' });
+        return 'gemini';
+      },
+    });
+    expect((await client.getChatModel('agent').invoke('Hello')).text).toBe('gemini');
+    expect(googleCalls).toBe(2);
+    expect(clock.sleeps).toContain(13_000);
+  });
+
+  it('withRetry: a transient error is not retried when the guard gives a reason', async () => {
+    let calls = 0;
+    const skipped: string[] = [];
+    await expect(
+      withRetry(() => (calls++, Promise.reject(httpError(503))), {
+        maxRetries: 3,
+        sleep: () => Promise.reject(new Error('must not sleep')),
+        noTransientRetry: () => 'scarce',
+        onNoRetry: ({ reason }) => skipped.push(reason),
+      }),
+    ).rejects.toThrow('503');
+    expect(calls).toBe(1);
+    expect(skipped).toEqual(['scarce']);
   });
 });
 
