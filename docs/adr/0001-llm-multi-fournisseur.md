@@ -111,6 +111,11 @@ gratuits (`pnpm llm:check`, point 15) : l'offre gratuite de Mistral ne donne pas
    - **Limiteur de débit côté client** par fournisseur (requêtes/min, tokens/min, requêtes/jour,
      configurables dans `.env`) : on attend plutôt que de se faire refuser. Le compteur de quota
      consommé alimente l'écran « Modèles ».
+   - **Limites connues du limiteur** : la limite par jour est vérifiée avant l'incrément du
+     compteur Redis, donc des appels simultanés peuvent la dépasser légèrement ; la fenêtre par
+     minute est propre à chaque process, donc l'API et le worker ensemble peuvent dépasser une
+     limite de 5 req/min (Gemini Flash). Un contrôle-et-incrément atomique dans Redis est prévu à
+     l'arrivée du worker (phase 8).
    - **Quota restant, avec sa source** (affiché par `pnpm llm:check` et l'écran « Modèles ») :
      en-têtes de réponse pour Groq (`x-ratelimit-remaining-requests` = requêtes restantes **par
      jour**, `x-ratelimit-remaining-tokens` = tokens restants **par minute**) et Mistral

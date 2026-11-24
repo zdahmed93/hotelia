@@ -1,7 +1,7 @@
 import type { BaseCallbackHandler } from '@langchain/core/callbacks/base';
 import { CallbackHandler } from '@langfuse/langchain';
 import { LangfuseSpanProcessor } from '@langfuse/otel';
-import { propagateAttributes, startActiveObservation } from '@langfuse/tracing';
+import { propagateAttributes, startActiveObservation, startObservation } from '@langfuse/tracing';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { ParentBasedSampler, TraceIdRatioBasedSampler } from '@opentelemetry/sdk-trace-base';
 import { loadConfig, type Env } from './config.js';
@@ -37,6 +37,14 @@ export interface TraceScope {
   run<T>(fn: () => T): T;
 }
 
+/** A point-in-time event without a model call (e.g. a degraded step), with extra tags. */
+export interface TraceEventDetails {
+  level: 'WARNING' | 'ERROR';
+  message: string;
+  /** Extra trace tags, e.g. `rerank:degraded`. */
+  tags?: string[];
+}
+
 export interface Tracer {
   /** For LangChain chat model calls (CallbackHandler). */
   scope(tags: TraceTags): TraceScope;
@@ -48,6 +56,8 @@ export interface Tracer {
     fn: () => Promise<T>,
     output?: (value: T) => unknown,
   ): Promise<T>;
+  /** Records an event (Langfuse event observation) with the call tags plus `details.tags`. */
+  event(name: string, tags: TraceTags, details: TraceEventDetails): void;
 }
 
 interface TracingState {
@@ -162,5 +172,18 @@ export const langfuseTracer: Tracer = {
         ? startActiveObservation(name, body, { asType: 'embedding' })
         : startActiveObservation(name, body, { asType: 'generation' }),
     );
+  },
+  event(name, tags, details) {
+    if (!isTracingEnabled()) return;
+    const list = [...traceTagList(tags), ...(details.tags ?? [])];
+    const metadata = traceMetadata(tags);
+    propagateAttributes({ tags: list, metadata, traceName: `llm.${tags.role}` }, () => {
+      // Events are ended at creation.
+      startObservation(
+        name,
+        { level: details.level, statusMessage: details.message, metadata },
+        { asType: 'event' },
+      );
+    });
   },
 };

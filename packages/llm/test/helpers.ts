@@ -10,7 +10,7 @@ import {
 } from '../src/providers/fake.js';
 import { MemoryQuotaStore } from '../src/ratelimit.js';
 import { PROVIDERS } from '../src/registry.js';
-import type { TraceScope, TraceTags, Tracer } from '../src/tracing.js';
+import type { TraceEventDetails, TraceScope, TraceTags, Tracer } from '../src/tracing.js';
 
 /** Deterministic clock: sleeping advances time instantly and records the waits. */
 export class FakeClock implements Clock {
@@ -66,9 +66,13 @@ export function fakeOf(
   };
 }
 
-/** Tracer that records the tags of every call. */
+/** Tracer that records the tags of every call and every event. */
 export class RecordingTracer implements Tracer {
   readonly calls: TraceTags[] = [];
+  readonly events: { name: string; tags: TraceTags; details: TraceEventDetails }[] = [];
+  event(name: string, tags: TraceTags, details: TraceEventDetails): void {
+    this.events.push({ name, tags, details });
+  }
   scope(tags: TraceTags): TraceScope {
     this.calls.push(tags);
     return { callbacks: [], run: (fn) => fn() };

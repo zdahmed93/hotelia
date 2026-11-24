@@ -1,10 +1,12 @@
-import { AIMessage, HumanMessage } from '@langchain/core/messages';
+import { AIMessage, AIMessageChunk, HumanMessage } from '@langchain/core/messages';
+import { ChatGenerationChunk } from '@langchain/core/outputs';
 import { tool } from '@langchain/core/tools';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { answerInfo } from '../src/chat-model.js';
 import { AllModelsFailedError } from '../src/errors.js';
-import type { FakeRequest } from '../src/providers/fake.js';
+import { FakeChatModel, type FakeRequest } from '../src/providers/fake.js';
+import { PROVIDERS } from '../src/registry.js';
 import { backoffDelay, classifyError, retryAfterMs, withRetry } from '../src/resilience.js';
 import { httpError, testClient as baseTestClient } from './helpers.js';
 
@@ -265,6 +267,47 @@ describe('streaming', () => {
     }
     expect(text).toBe('streamed by gemini');
     expect(provider).toBe('google');
+  });
+
+  it('closes the provider stream when the consumer stops early (no quota burnt)', async () => {
+    /** Long provider stream that records how far it was read and whether it was closed. */
+    class ProbeStream extends FakeChatModel {
+      pulled = 0;
+      closed = false;
+      override async *_streamResponseChunks(): AsyncGenerator<ChatGenerationChunk> {
+        try {
+          for (let i = 0; i < 1_000; i += 1) {
+            this.pulled += 1;
+            await Promise.resolve();
+            const text = `w${i} `;
+            yield new ChatGenerationChunk({ message: new AIMessageChunk(text), text });
+          }
+        } finally {
+          this.closed = true;
+        }
+      }
+    }
+    const probe = new ProbeStream({
+      provider: 'mistral',
+      model: 'mistral-large-latest',
+      responder: () => '',
+    });
+    const { client } = testClient(
+      {},
+      {},
+      {
+        providers: {
+          mistral: { ...PROVIDERS.mistral, createChatModel: () => Promise.resolve(probe) },
+        },
+      },
+    );
+    for await (const chunk of await client.getChatModel('agent').stream('hi')) {
+      expect(chunk.text).toBe('w0 ');
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(probe.closed).toBe(true);
+    expect(probe.pulled).toBeLessThan(1_000);
   });
 });
 

@@ -1,5 +1,8 @@
 import type { CallbackManagerForLLMRun } from '@langchain/core/callbacks/manager';
-import type { BaseLanguageModelInput } from '@langchain/core/language_models/base';
+import type {
+  BaseLanguageModelInput,
+  StructuredOutputMethodOptions,
+} from '@langchain/core/language_models/base';
 import {
   BaseChatModel,
   type BaseChatModelCallOptions,
@@ -9,6 +12,9 @@ import { AIMessage, type AIMessageChunk, type BaseMessage } from '@langchain/cor
 import { ChatGenerationChunk, type ChatResult } from '@langchain/core/outputs';
 import type { Runnable } from '@langchain/core/runnables';
 import { convertToOpenAITool } from '@langchain/core/utils/function_calling';
+import type { SerializableSchema } from '@langchain/core/utils/standard_schema';
+import type { ZodV3Like, ZodV4Like } from '@langchain/core/utils/types';
+import { z } from 'zod';
 import type { ChatRole } from './capabilities.js';
 import type { LlmConfig } from './config.js';
 import { LlmConfigError, TokenBudgetError } from './errors.js';
@@ -21,6 +27,11 @@ import {
   type RateLimiter,
 } from './ratelimit.js';
 import { aiMessageCodec, canonicalMessages, recordingKey, type Recorder } from './recording.js';
+import {
+  withStructuredOutput as structuredOutput,
+  withStructuredOutputAndRaw,
+  type ToolCallingAware,
+} from './structured.js';
 import {
   TimeoutError,
   isLongRateLimit,
@@ -59,6 +70,8 @@ export interface ChatCandidate {
   /** Limiter scope, recomputed per call (limits learned from response headers). */
   scope: () => LimitScope;
   maxPromptTokens?: number;
+  /** Capability of the model: without it, structured output goes through a JSON prompt. */
+  toolCalling: boolean;
   create(): Promise<BaseChatModel>;
 }
 
@@ -106,7 +119,10 @@ function toolKey(tools: readonly BindToolsInput[] | undefined): unknown {
  * replay lookup → for each model of the chain: prompt budget → rate limiter → call with retry
  * and timeout (traced in Langfuse) → next model on failure → record.
  */
-export class HoteliaChatModel extends BaseChatModel<HoteliaCallOptions> {
+export class HoteliaChatModel
+  extends BaseChatModel<HoteliaCallOptions>
+  implements ToolCallingAware
+{
   readonly role: ChatRole;
   readonly candidates: readonly ChatCandidate[];
   private readonly runtime: Runtime;
@@ -138,6 +154,69 @@ export class HoteliaChatModel extends BaseChatModel<HoteliaCallOptions> {
     kwargs?: Partial<HoteliaCallOptions>,
   ): Runnable<BaseLanguageModelInput, AIMessageChunk, HoteliaCallOptions> {
     return this.withConfig({ ...kwargs, tools });
+  }
+
+  /** True when every model of the chain supports tool calling (structured.ts picks its path). */
+  get supportsToolCalling(): boolean {
+    return this.candidates.every((candidate) => candidate.toolCalling);
+  }
+
+  /*
+   * LangChain's withStructuredOutput, routed to the provider-uniform helper (structured.ts) so
+   * that `getChatModel(role).withStructuredOutput(schema)` behaves like getStructuredModel():
+   * one forced tool (or a JSON prompt), Zod validation, StructuredOutputError. Only Zod schemas
+   * are accepted (Zod at every boundary); `name` and `includeRaw` are honoured, `method` and
+   * `strict` are ignored. The overloads mirror BaseChatModel's, `any` included.
+   */
+  /* eslint-disable @typescript-eslint/no-explicit-any -- signatures copied from BaseChatModel */
+  override withStructuredOutput<RunOutput extends Record<string, any> = Record<string, any>>(
+    outputSchema: SerializableSchema<RunOutput>,
+    config?: StructuredOutputMethodOptions<false>,
+  ): Runnable<BaseLanguageModelInput, RunOutput>;
+  override withStructuredOutput<RunOutput extends Record<string, any> = Record<string, any>>(
+    outputSchema: SerializableSchema<RunOutput>,
+    config?: StructuredOutputMethodOptions<true>,
+  ): Runnable<BaseLanguageModelInput, { raw: BaseMessage; parsed: RunOutput }>;
+  override withStructuredOutput<RunOutput extends Record<string, any> = Record<string, any>>(
+    outputSchema: ZodV4Like<RunOutput> | Record<string, any>,
+    config?: StructuredOutputMethodOptions<false>,
+  ): Runnable<BaseLanguageModelInput, RunOutput>;
+  override withStructuredOutput<RunOutput extends Record<string, any> = Record<string, any>>(
+    outputSchema: ZodV4Like<RunOutput> | Record<string, any>,
+    config?: StructuredOutputMethodOptions<true>,
+  ): Runnable<BaseLanguageModelInput, { raw: BaseMessage; parsed: RunOutput }>;
+  override withStructuredOutput<RunOutput extends Record<string, any> = Record<string, any>>(
+    outputSchema: ZodV3Like<RunOutput> | Record<string, any>,
+    config?: StructuredOutputMethodOptions<false>,
+  ): Runnable<BaseLanguageModelInput, RunOutput>;
+  override withStructuredOutput<RunOutput extends Record<string, any> = Record<string, any>>(
+    outputSchema: ZodV3Like<RunOutput> | Record<string, any>,
+    config?: StructuredOutputMethodOptions<true>,
+  ): Runnable<BaseLanguageModelInput, { raw: BaseMessage; parsed: RunOutput }>;
+  override withStructuredOutput<RunOutput extends Record<string, any> = Record<string, any>>(
+    outputSchema: unknown,
+    config?: StructuredOutputMethodOptions<boolean>,
+  ):
+    | Runnable<BaseLanguageModelInput, RunOutput>
+    | Runnable<BaseLanguageModelInput, { raw: BaseMessage; parsed: RunOutput }> {
+    /* eslint-enable @typescript-eslint/no-explicit-any */
+    if (!(outputSchema instanceof z.ZodType)) {
+      throw new LlmConfigError(
+        `role "${this.role}": withStructuredOutput needs a Zod schema (Zod validates every LLM output)`,
+      );
+    }
+    const options = config?.name === undefined ? {} : { name: config.name };
+    // The overloads tie RunOutput to the schema's output type; the runtime value is Zod-validated.
+    if (config?.includeRaw === true) {
+      return withStructuredOutputAndRaw(this, outputSchema, options) as Runnable<
+        BaseLanguageModelInput,
+        { raw: BaseMessage; parsed: RunOutput }
+      >;
+    }
+    return structuredOutput(this, outputSchema, options) as Runnable<
+      BaseLanguageModelInput,
+      RunOutput
+    >;
   }
 
   /** Same model with other business tags (feature, hotel, cache). */
@@ -419,6 +498,13 @@ export class HoteliaChatModel extends BaseChatModel<HoteliaCallOptions> {
       throw error;
     } finally {
       timer.clear();
+      // Early stop by the consumer (break, SSE disconnect) or an error: close the provider stream
+      // so that its HTTP response is aborted instead of being read to the end (free quota).
+      try {
+        await iterator.return?.();
+      } catch {
+        // The stream is being abandoned: a failure while closing it changes nothing.
+      }
     }
   }
 }

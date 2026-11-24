@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { ChatRole, Role } from './capabilities.js';
 import { HoteliaChatModel, type CallTags, type ChatCandidate, type Runtime } from './chat-model.js';
 import { loadConfig, type Env, type LlmConfig } from './config.js';
-import { LlmConfigError } from './errors.js';
+import { LlmConfigError, ReplayMissError, errorMessage } from './errors.js';
 import { consoleLogger, type Logger } from './logger.js';
 import { renderPrompt, loadPrompt } from './prompts.js';
 import type {
@@ -76,7 +76,7 @@ export interface Passage {
 }
 
 export interface RerankOptions {
-  /** Keep the N best passages (default: all relevant ones). */
+  /** Keep the N best passages (default: all of them, reordered). */
   topN?: number;
 }
 
@@ -117,6 +117,45 @@ const rerankSchema = z.object({
 
 /** Passage text sent to the reranker is truncated to keep one request small. */
 const MAX_PASSAGE_CHARS = 1_500;
+
+/**
+ * Passages are data: their text and ids are escaped so that a chunk containing `</passage>` and
+ * instructions cannot close its own tag and pose as a new passage or as instructions.
+ */
+export function escapeMarkup(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * Every input passage comes back exactly once: first those ranked by the model (ids checked
+ * against the input, raw or escaped as shown in the prompt; unknown and duplicate ids ignored),
+ * then the ones it omitted, in retrieval order.
+ */
+export function mergeRanking<P extends Passage>(
+  passages: readonly P[],
+  rankedIds: readonly string[],
+): P[] {
+  const byId = new Map<string, P>();
+  for (const p of passages) {
+    byId.set(escapeMarkup(p.id), p);
+    byId.set(p.id, p);
+  }
+  const seen = new Set<P>();
+  const ordered: P[] = [];
+  for (const id of rankedIds) {
+    const passage = byId.get(id);
+    if (passage !== undefined && !seen.has(passage)) {
+      seen.add(passage);
+      ordered.push(passage);
+    }
+  }
+  for (const p of passages) if (!seen.has(p)) ordered.push(p);
+  return ordered;
+}
 
 export class LlmClient {
   readonly config: LlmConfig;
@@ -177,6 +216,7 @@ export class LlmClient {
       provider: model.provider.id,
       model: model.model,
       scope: () => this.scopeOf(model),
+      toolCalling: model.capabilities.toolCalling,
       ...(maxPromptTokens === undefined ? {} : { maxPromptTokens }),
       create: () => {
         if (factory === undefined) {
@@ -339,30 +379,47 @@ export class LlmClient {
         options?: RerankOptions,
       ): Promise<P[]> => {
         if (passages.length === 0) return [];
+        const topN = options?.topN ?? passages.length;
         const list = passages
-          .map((p) => `<passage id="${p.id}">\n${p.text.slice(0, MAX_PASSAGE_CHARS)}\n</passage>`)
+          .map(
+            (p) =>
+              `<passage id="${escapeMarkup(p.id)}">\n${escapeMarkup(p.text.slice(0, MAX_PASSAGE_CHARS))}\n</passage>`,
+          )
           .join('\n');
-        const result = await invokeStructured(
-          chat,
-          rerankSchema,
-          [
-            new SystemMessage(loadPrompt('rerank.system.v1')),
-            new HumanMessage(renderPrompt('rerank.user.v1', { query, passages: list })),
-          ],
-          { name: 'ranked_passages' },
-        );
-        const byId = new Map(passages.map((p) => [p.id, p]));
-        const ordered: P[] = [];
-        for (const id of result.ids) {
-          const passage = byId.get(id);
-          if (passage !== undefined) {
-            ordered.push(passage);
-            byId.delete(id);
-          }
+        let rankedIds: readonly string[];
+        try {
+          const result = await invokeStructured(
+            chat,
+            rerankSchema,
+            [
+              new SystemMessage(loadPrompt('rerank.system.v1')),
+              new HumanMessage(renderPrompt('rerank.user.v1', { query, passages: list })),
+            ],
+            { name: 'ranked_passages' },
+          );
+          rankedIds = result.ids;
+        } catch (error) {
+          // A missing recording is a test/demo setup error, never a provider failure: keep it loud.
+          if (error instanceof ReplayMissError) throw error;
+          this.rerankFailed(chat.spec, tags, error);
+          return passages.slice(0, topN);
         }
-        return ordered.slice(0, options?.topN ?? ordered.length);
+        return mergeRanking(passages, rankedIds).slice(0, topN);
       },
     };
+  }
+
+  /** Reranking is an optimisation: on failure the RAG keeps the retrieval order (warned, traced). */
+  private rerankFailed(spec: string, tags: CallTags, error: unknown): void {
+    const message = `rerank failed with ${spec}, keeping the retrieval order: ${errorMessage(error)}`;
+    this.runtime.logger.warn(message);
+    const primary = this.setup.roles.rerank.primary;
+    if (primary === undefined) return;
+    this.runtime.tracer.event('rerank.failed', this.traceTags('rerank', primary, tags), {
+      level: 'WARNING',
+      message,
+      tags: ['rerank:degraded'],
+    });
   }
 
   /** Transcriber of the `stt` role (no fallback). */

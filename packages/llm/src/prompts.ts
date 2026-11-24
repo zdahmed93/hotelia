@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
  * needs without depending on packages/agents.
  */
 
-export type PromptName = 'rerank.system.v1' | 'rerank.user.v1' | 'llm-check.v1';
+export type PromptName =
+  'rerank.system.v1' | 'rerank.user.v1' | 'llm-check.v1' | 'structured-json.v1';
 
 const cache = new Map<PromptName, string>();
 
