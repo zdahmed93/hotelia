@@ -34,6 +34,7 @@ import {
 } from './structured.js';
 import {
   TimeoutError,
+  describeError,
   isLongRateLimit,
   raceAbort,
   runChain,
@@ -306,9 +307,9 @@ export class HoteliaChatModel
         sleep: (ms, s) => clock.sleep(ms, s),
         random,
         ...(signal ? { signal } : {}),
-        onRetry: ({ attempt, delayMs }) =>
+        onRetry: ({ attempt, delayMs, error }) =>
           logger.warn(
-            `role ${this.role}: ${candidate.spec} retry ${attempt}/${config.LLM_MAX_RETRIES} in ${delayMs} ms`,
+            `role ${this.role}: ${candidate.spec} retry ${attempt}/${config.LLM_MAX_RETRIES} in ${delayMs} ms after ${describeError(error)}`,
           ),
       },
     );

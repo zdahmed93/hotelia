@@ -160,8 +160,8 @@ export const connectRedis: RedisConnector = async (url) => {
   // Errors surface as rejected commands; this listener only prevents an unhandled 'error' event.
   client.on('error', () => undefined);
   await client.connect();
-  // Never keep a script alive just for the quota counter.
-  client.unref();
+  // Do NOT unref() the socket: an unref'd socket lets a script exit in the middle of a pending
+  // command (e.g. the first `incr`). Processes close the counter through LlmClient.close().
   return {
     incrementWithTtl: async (key, ttlSeconds) => {
       const value = await client.incr(key);

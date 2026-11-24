@@ -200,12 +200,28 @@ function table(rows: Row[]): string {
   return [line(headers), line(widths.map((w) => '-'.repeat(w))), ...cells.map(line)].join('\n');
 }
 
+/**
+ * Every exit path closes the quota store (its Redis socket keeps the process alive) and flushes
+ * tracing, so the script exits once done, with code 1 on any failure.
+ */
 async function main(): Promise<number> {
   const env: Env = { ...process.env, LLM_RECORD_MODE: 'off' };
-  initTracing(env);
-  const quotaStore = new FallbackQuotaStore(loadConfig(env).REDIS_URL, consoleLogger);
-  const backend = await quotaStore.ready();
-  const client = createLlmClient({ env, quotaStore });
+  let quotaStore: FallbackQuotaStore | undefined;
+  let client: LlmClient | undefined;
+  try {
+    initTracing(env);
+    quotaStore = new FallbackQuotaStore(loadConfig(env).REDIS_URL, consoleLogger);
+    const backend = await quotaStore.ready();
+    client = createLlmClient({ env, quotaStore });
+    return await check(client, backend);
+  } finally {
+    // client.close() closes the quota store; close the store directly if the client never existed.
+    await (client?.close() ?? quotaStore?.close())?.catch(() => undefined);
+    await shutdownTracing().catch(() => undefined);
+  }
+}
+
+async function check(client: LlmClient, backend: string): Promise<number> {
   const { setup } = client;
 
   console.log(
@@ -287,18 +303,26 @@ async function main(): Promise<number> {
   console.log(
     `\n${failed === 0 ? 'All' : `${rows.length - failed}/${rows.length}`} roles OK${failed === 0 ? '' : ` — ${failed} failing`}.`,
   );
-  await client.close();
-  await shutdownTracing();
   return failed === 0 ? 0 : 1;
 }
 
+let settled = false;
+// Safety net: if the event loop empties while main() is still pending (a pending I/O that no
+// longer holds the process), never let it pass for a success.
+process.once('beforeExit', () => {
+  if (settled) return;
+  console.error('llm:check stopped before finishing (pending I/O released the event loop)');
+  process.exitCode = 1;
+});
+
 main().then(
   (code) => {
+    settled = true;
     process.exitCode = code;
   },
-  async (error: unknown) => {
+  (error: unknown) => {
+    settled = true;
     console.error(`llm:check crashed: ${errorMessage(error)}`);
-    await shutdownTracing().catch(() => undefined);
     process.exitCode = 1;
   },
 );

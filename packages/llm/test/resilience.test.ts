@@ -7,7 +7,14 @@ import { answerInfo } from '../src/chat-model.js';
 import { AllModelsFailedError } from '../src/errors.js';
 import { FakeChatModel, type FakeRequest } from '../src/providers/fake.js';
 import { PROVIDERS } from '../src/registry.js';
-import { backoffDelay, classifyError, retryAfterMs, withRetry } from '../src/resilience.js';
+import {
+  backoffDelay,
+  classifyError,
+  describeError,
+  isLongRateLimit,
+  retryAfterMs,
+  withRetry,
+} from '../src/resilience.js';
 import { httpError, testClient as baseTestClient } from './helpers.js';
 
 /**
@@ -53,6 +60,17 @@ describe('classifyError', () => {
       retryAfterMs(Object.assign(new Error('x'), { errorDetails: [{ retryDelay: '13s' }] })),
     ).toBe(13_000);
     expect(retryAfterMs(new Error('Please retry in 4.5s.'))).toBe(4_500);
+  });
+});
+
+describe('describeError', () => {
+  it('names the kind, the status and a one-line excerpt of the message (retry logs)', () => {
+    expect(describeError(httpError(503))).toBe('server 503: 503 simulated provider error');
+    const long = new Error(`[503 Service Unavailable] ${'high demand '.repeat(30)}\nsecond line`);
+    const described = describeError(long);
+    expect(described.startsWith('unknown: [503 Service Unavailable] high demand')).toBe(true);
+    expect(described.length).toBeLessThanOrEqual(140);
+    expect(described).not.toContain('\n');
   });
 });
 
@@ -125,6 +143,9 @@ describe('fallback chain', () => {
       .getChatModel('agent', { feature: '2.2', hotel: 'h-001' })
       .invoke('Hello');
     expect(answer.text).toBe('answer from gemini');
+    expect(logger.warnings).toContain(
+      'role agent: mistral:mistral-large-latest retry 1/3 in 1000 ms after rate_limit 429: 429 simulated provider error',
+    );
     expect(mistralCalls).toBe(4); // 1 call + LLM_MAX_RETRIES (3)
     expect(clock.sleeps).toEqual([1000, 1000, 1000]);
     expect(answerInfo(answer)).toMatchObject({ provider: 'google', fallback: true });
@@ -362,5 +383,113 @@ describe('daily quota refused by the provider', () => {
     expect((await agent.invoke('first')).text).toBe('groq');
     expect((await agent.invoke('second')).text).toBe('groq');
     expect(googleCalls).toBe(1);
+  });
+
+  it('a Google per-day quota 429 is not retried: straight to the fallback, skipped until the next UTC day', async () => {
+    for (const shape of ['sdk', 'message-only'] as const) {
+      let googleCalls = 0;
+      const { client, clock, logger } = testClient(
+        { MISTRAL_API_KEY: undefined, LLM_AGENT: 'google:gemini-3.8-flash' },
+        {
+          google: () => {
+            googleCalls += 1;
+            throw googleDailyQuotaError(shape);
+          },
+          groq: () => 'groq',
+        },
+      );
+      const agent = client.getChatModel('agent');
+      expect((await agent.invoke('first')).text).toBe('groq');
+      expect((await agent.invoke('second')).text).toBe('groq');
+      expect(googleCalls, shape).toBe(1);
+      expect(clock.sleeps, shape).toEqual([]);
+      expect(logger.warnings.join('\n'), shape).not.toMatch(/retry \d/);
+    }
+  });
+});
+
+/** Shape of @google/generative-ai's GoogleGenerativeAIFetchError for the free-tier daily quota. */
+function googleDailyQuotaError(shape: 'sdk' | 'message-only' | 'no-retry-info'): Error {
+  const details = [
+    {
+      '@type': 'type.googleapis.com/google.rpc.QuotaFailure',
+      violations: [
+        {
+          quotaMetric: 'generativelanguage.googleapis.com/generate_content_free_tier_requests',
+          quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier',
+          quotaDimensions: { location: 'global', model: 'gemini-3.8-flash' },
+          quotaValue: '20',
+        },
+      ],
+    },
+    ...(shape === 'no-retry-info'
+      ? []
+      : [{ '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '51457s' }]),
+  ];
+  const message =
+    '[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent: ' +
+    '[429 Too Many Requests] You exceeded your current quota, please check your plan and billing details. ' +
+    '* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash' +
+    `${shape === 'no-retry-info' ? '' : ' Please retry in 14h17m37.4s.'} ${JSON.stringify(details)}`;
+  const error = new Error(message);
+  if (shape === 'message-only') return error;
+  return Object.assign(error, {
+    status: 429,
+    statusText: 'Too Many Requests',
+    errorDetails: details,
+  });
+}
+
+describe('Google RetryInfo and per-day quota', () => {
+  const now = Date.UTC(2026, 10, 24, 9, 42, 23);
+
+  it('reads the retry delay from RetryInfo details, the JSON in the message, or "retry in 14h17m…"', () => {
+    expect(retryAfterMs(googleDailyQuotaError('sdk'), now)).toBe(51_457_000);
+    expect(retryAfterMs(googleDailyQuotaError('message-only'), now)).toBe(51_457_000);
+    expect(retryAfterMs(new Error('Please retry in 14h17m37.4s.'))).toBe(
+      (14 * 3600 + 17 * 60 + 37.4) * 1000,
+    );
+    expect(retryAfterMs(new Error('Please retry in 2m5s.'))).toBe(125_000);
+    expect(retryAfterMs(new Error('Please retry in 850ms.'))).toBe(850);
+  });
+
+  it('a per-day quota violation is a long rate limit, even without RetryInfo', () => {
+    for (const shape of ['sdk', 'message-only', 'no-retry-info'] as const) {
+      const info = classifyError(googleDailyQuotaError(shape));
+      expect(info, shape).toMatchObject({ kind: 'rate_limit', retryable: false, fallback: true });
+      expect(isLongRateLimit(googleDailyQuotaError(shape)), shape).toBe(true);
+    }
+  });
+
+  it('a per-minute quota 429 with a short RetryInfo is still retried', () => {
+    const error = Object.assign(new Error('[429 Too Many Requests] quota'), {
+      status: 429,
+      errorDetails: [
+        {
+          '@type': 'type.googleapis.com/google.rpc.QuotaFailure',
+          violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' }],
+        },
+        { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '13s' },
+      ],
+    });
+    expect(classifyError(error)).toMatchObject({
+      kind: 'rate_limit',
+      retryable: true,
+      retryAfterMs: 13_000,
+    });
+    expect(isLongRateLimit(error)).toBe(false);
+  });
+
+  it('withRetry gives up at once on a per-day quota error', async () => {
+    const sleeps: number[] = [];
+    let calls = 0;
+    await expect(
+      withRetry(() => (calls++, Promise.reject(googleDailyQuotaError('no-retry-info'))), {
+        maxRetries: 3,
+        sleep: (ms) => (sleeps.push(ms), Promise.resolve()),
+      }),
+    ).rejects.toThrow('429');
+    expect(calls).toBe(1);
+    expect(sleeps).toEqual([]);
   });
 });
