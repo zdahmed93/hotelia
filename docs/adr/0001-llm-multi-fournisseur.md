@@ -1,13 +1,15 @@
 # ADR 0001 — Couche LLM multi-fournisseur, gratuite d'abord
 
 Statut : accepté. Révisé le 24 novembre 2026 (phase 0) : rôle `rerank` dédié sur Gemini
-Flash-Lite, chaîne de repli `agent` mistral → google → groq (si le prompt tient dans son
-budget) → openrouter, fournisseurs sans clé ignorés, emplacements `local` prévus pour `stt` et
-`rerank`, Ollama natif, sources du quota restant, traçage Langfuse via OpenTelemetry.
+Flash-Lite, fournisseurs sans clé ignorés, Groq seulement si le prompt tient dans son budget,
+emplacements `local` prévus pour `stt` et `rerank`, Ollama natif, sources du quota restant,
+traçage Langfuse via OpenTelemetry. Puis, après mesure des limites réelles des comptes
+gratuits (`pnpm llm:check`, point 15) : l'offre gratuite de Mistral ne donne pas accès à
+`mistral-large` ; le rôle `agent` passe sur Gemini Flash-Lite et le juge sur Groq.
 
 ## Contexte
-- Le développement doit être gratuit : on utilise les offres gratuites de Mistral, Groq,
-  Google Gemini, OpenRouter et des modèles locaux (Ollama). Chacune a des quotas limités
+- Le développement doit être gratuit : on utilise les offres gratuites de Google Gemini, Groq,
+  Mistral, OpenRouter et des modèles locaux (Ollama). Chacune a des quotas limités
   (requêtes par minute, tokens par minute, requêtes par jour) qui évoluent : vérifier dans
   chaque console.
 - Une démo sur Claude via Amazon Bedrock est possible en option (crédits AWS Free Tier), sans
@@ -42,14 +44,19 @@ budget) → openrouter, fournisseurs sans clé ignorés, emplacements `local` pr
    | Rôle | `free` (défaut) | `local` (hors ligne) | `mixed` (démo AWS) | `bedrock` |
    |---|---|---|---|---|
    | router | groq:openai/gpt-oss-120b | ollama:qwen3 | groq:openai/gpt-oss-120b | bedrock:claude (modèle rapide) |
-   | agent | mistral:mistral-large-latest | ollama:qwen3 | bedrock:claude | bedrock:claude |
+   | agent | google:gemini-3.5-flash-lite | ollama:qwen3 | bedrock:claude | bedrock:claude |
    | vision | google:gemini-3.8-flash | ollama:llava | bedrock:claude | bedrock:claude |
-   | judge | google:gemini-3.8-flash | ollama:qwen3 | mistral:mistral-large-latest | mistral:mistral-large-latest |
+   | judge | groq:openai/gpt-oss-120b | ollama:qwen3 | groq:openai/gpt-oss-120b | groq:openai/gpt-oss-120b |
    | embedding | mistral:mistral-embed | ollama:nomic-embed-text | mistral:mistral-embed | mistral:mistral-embed |
    | rerank | google:gemini-3.5-flash-lite | local (cross-encoder) ¹ | google:gemini-3.5-flash-lite | google:gemini-3.5-flash-lite |
    | stt | groq:whisper-large-v3 | local (whisper.cpp) ¹ | groq:whisper-large-v3 | groq:whisper-large-v3 |
-   | fallback agent | google → groq ² → openrouter:google/gemma-4-31b-it:free | — | mistral → groq ² | mistral |
-   | fallback router | google → mistral | — | google | mistral |
+   | fallback agent | google:gemini-3.8-flash → mistral:ministral-8b-latest → groq ² → openrouter:google/gemma-4-31b-it:free | — | google:gemini-3.5-flash-lite → groq ² | google:gemini-3.5-flash-lite |
+   | fallback router | google:gemini-3.5-flash-lite → mistral:ministral-8b-latest | — | google:gemini-3.5-flash-lite | groq:openai/gpt-oss-120b |
+
+   Les rôles `vision`, `judge` et `rerank` n'ont pas de chaîne de repli par défaut ; elle se
+   déclare dans `.env` (`LLM_VISION_FALLBACKS`, `LLM_JUDGE_FALLBACKS`, `LLM_RERANK_FALLBACKS`).
+   `embedding` et `stt` n'en ont jamais : des vecteurs de deux modèles ne sont pas comparables
+   (point 8).
 
    ¹ Emplacement prévu, pas encore implémenté : sélectionné, il échoue au démarrage avec un
    message clair qui indique la phase prévue et l'alternative (`LLM_RERANK=none`,
@@ -69,25 +76,25 @@ budget) → openrouter, fournisseurs sans clé ignorés, emplacements `local` pr
 
    | Fonctionnalité | Besoin | Gratuit avec |
    |---|---|---|
-   | 1.1 Assistant procédures | agent, embedding, rerank | Mistral, Gemini Flash-Lite |
-   | 1.2 Formation | agent, judge, stt | Mistral, Gemini, Groq Whisper |
+   | 1.1 Assistant procédures | agent, embedding, rerank | Gemini Flash-Lite, Mistral (embeddings) |
+   | 1.2 Formation | agent, judge, stt | Gemini Flash-Lite, Groq, Groq Whisper |
    | 1.3 Interprète | router, stt, synthèse vocale | Groq, Groq Whisper, API Web Speech du navigateur |
-   | 2.1 Briefing · 2.2 Avis · 2.3 Surbooking | agent (outils MCP) | Mistral, fallback Gemini |
+   | 2.1 Briefing · 2.2 Avis · 2.3 Surbooking | agent (outils MCP) | Gemini Flash-Lite, fallback Gemini Flash |
    | 3.1 Pannes en photo | vision | Gemini |
-   | 3.2 Stocks · 3.3 Anti-gaspillage | agent (prévision calculée en code) | Mistral |
-   | 3.4 Rapport vocal | stt, agent (outils MCP) | Groq Whisper, Mistral |
+   | 3.2 Stocks · 3.3 Anti-gaspillage | agent (prévision calculée en code) | Gemini Flash-Lite |
+   | 3.4 Rapport vocal | stt, agent (outils MCP) | Groq Whisper, Gemini Flash-Lite |
    | 3.5 Livraison · 3.6 Inspection | vision (sortie structurée) | Gemini |
-   | 4.1 Tableau de bord · 4.2 Text-to-SQL · 4.3 Rapport hebdo | agent (chiffres en code) | Mistral ; PDF et SMTP sans IA |
-   | 5.1 Audit · 5.2 Agent tiers | agent, router | Mistral, Groq |
+   | 4.1 Tableau de bord · 4.2 Text-to-SQL · 4.3 Rapport hebdo | agent (chiffres en code) | Gemini Flash-Lite ; PDF et SMTP sans IA |
+   | 5.1 Audit · 5.2 Agent tiers | agent, router | Gemini Flash-Lite, Groq |
    | 5.3 Copilote dans les assistants IA | aucun LLM côté projet (l'assistant de l'utilisateur raisonne) | gratuit (Claude Desktop) |
    | 6.1 Orchestrateur | router (classification courte) | Groq, repli Gemini |
    | 6.2 Agents proactifs | bus d'événements | local (Postgres/BullMQ), pas d'EventBridge requis |
    | 6.3 Mémoire des corrections | stockage | Postgres, pas d'AgentCore Memory requis |
    | 6.4 Routage et cache | router, embedding | Groq, Mistral |
    | 6.5 Garde-fous | router | Groq (Bedrock Guardrails seulement en option) |
-   | 6.6 Évals | judge | Gemini |
+   | 6.6 Évals | judge | Groq (fournisseur différent de l'agent) |
    | 6.7 Hors ligne · 6.8 Salle de contrôle | aucun appel LLM supplémentaire | — |
-   | 6.9 Interface générative | agent (sortie structurée) | Mistral |
+   | 6.9 Interface générative | agent (sortie structurée) | Gemini Flash-Lite |
 
    AWS (Bedrock, AgentCore, EventBridge) n'apporte rien d'indispensable : c'est la vitrine
    « production » optionnelle de la phase 4.
@@ -107,7 +114,9 @@ budget) → openrouter, fournisseurs sans clé ignorés, emplacements `local` pr
    - **Quota restant, avec sa source** (affiché par `pnpm llm:check` et l'écran « Modèles ») :
      en-têtes de réponse pour Groq (`x-ratelimit-remaining-requests` = requêtes restantes **par
      jour**, `x-ratelimit-remaining-tokens` = tokens restants **par minute**) et Mistral
-     (`X-RateLimit-Remaining`, seul en-tête documenté) ; compteur local pour Google et
+     (`x-ratelimit-{limit,remaining}-req-minute` et `-tokens-minute`, observés en réponse ; la
+     doc ne cite que `X-RateLimit-Remaining`) ; les limites lues dans les en-têtes resserrent
+     celles du limiteur, et une limite de 0 fait sauter le modèle ; compteur local pour Google et
      OpenRouter, qui ne renvoient pas ces en-têtes. Le compteur local est stocké dans Redis (une
      clé par fournisseur, par modèle et par jour) pour être partagé entre l'API, le worker et les
      scripts, avec un repli en mémoire si Redis ne répond pas.
@@ -163,16 +172,20 @@ budget) → openrouter, fournisseurs sans clé ignorés, emplacements `local` pr
 
     | Fournisseur | Modèle | Limite gratuite | Remarque |
     |---|---|---|---|
-    | Mistral (Free mode) | tous, par modèle | ~1 requête/s, ~500 k tokens/min, ~1 Md tokens/mois | vérification par téléphone ; données utilisables pour l'entraînement |
+    | Mistral (formule « Gratuit », sans pay-as-you-go) | ~10 $ d'usage API inclus par mois ; **pas d'accès à `mistral-large`** (403 `tier_not_allowed`), 0 req/min sur `mistral-small` et `-medium` ; `ministral-8b` : **2 req/min**, 40 000 tokens/min ; `mistral-embed` : 60 req/min | **mesuré** ; au-delà des 10 $ les appels sont refusés, jamais facturés tant que le pay-as-you-go reste désactivé ; données utilisables pour l'entraînement |
     | Groq | openai/gpt-oss-120b | 30 req/min, 1 000 req/jour, **8 000 tokens/min**, 200 000 tokens/jour | 8 k tokens/min : réserver Groq aux prompts courts (routage, classification) |
     | Groq | whisper-large-v3(-turbo) | 20 req/min, 2 000 req/jour, 7 200 s d'audio/h | transcription gratuite |
-    | Google AI Studio | gemini-3.8-flash, Flash-Lite, Gemini Embedding 2 | ~10 req/min, ~1 500 req/jour (selon modèle) | les modèles Gemini 2.5 deviennent restreints ; données utilisées pour l'entraînement |
+    | Google AI Studio | gemini-3.8-flash | **5 req/min, 20 req/jour** | **mesuré** (429 QuotaFailure) ; les réponses 503 « high demand » consomment aussi le quota |
+    | Google AI Studio | gemini-3.5-flash-lite, Gemini Embedding 2 | ~10 req/min, ~1 500 req/jour annoncés | non mesuré : à confirmer par `pnpm llm:check` ; quota compté par modèle ; données utilisées pour l'entraînement |
     | OpenRouter | modèles `:free` | 20 req/min, 50 req/jour | secours seulement |
 
-    Conséquence : le rôle `agent` (prompts longs du RAG) reste chez Mistral ; Groq sert au routage,
-    à la classification d'injection et à la transcription ; Gemini Flash à la vision et au juge,
-    Gemini Flash-Lite au reranking (quota séparé) ; Google est le premier repli du rôle `agent`,
-    Groq seulement pour les prompts courts. Les
+    Conséquence : le rôle `agent` (prompts longs du RAG) va sur Gemini Flash-Lite, le seul modèle
+    gratuit mesuré qui accepte des prompts longs avec un quota utilisable ; Gemini Flash (20
+    req/jour) est réservé à la vision, où la qualité compte et l'usage est rare ; le juge passe
+    sur Groq (prompts courts, fournisseur différent de l'agent) ; Mistral ne garde que les
+    embeddings et un repli `ministral-8b`. Groq sert aussi au routage, à la classification
+    d'injection et à la transcription, seulement pour les prompts courts. `agent` et `rerank`
+    partagent le quota de Flash-Lite : à surveiller. Les
     évals complètes se font en local avec le limiteur, et sont enregistrées (`record`) pour être
     rejouées.
 

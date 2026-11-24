@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "llm:check": "pnpm --filter @hotelia/llm llm:check"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

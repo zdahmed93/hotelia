@@ -103,7 +103,8 @@ Faisabilité gratuite, offres et limites vérifiées : @docs/GRATUITE.md
   `expo-secure-store`
 - Agents : LangGraph.js (un superviseur + un agent par fonctionnalité, rangés par pôle)
 - **LLM : multi-fournisseur via les intégrations LangChain.js**, derrière `packages/llm`
-  - Gratuits pour le dev : Mistral (Free mode), Groq, Google Gemini (AI Studio), OpenRouter
+  - Gratuits pour le dev : Google Gemini (AI Studio), Groq, Mistral (formule gratuite : ne
+    jamais activer le pay-as-you-go), OpenRouter
     (modèles `:free`), Ollama en local (installé nativement sur le Mac, hors Docker)
   - Option pour la démo finale : Claude via Amazon Bedrock (crédits AWS Free Tier)
 - Exécution des agents : en local (process Node) par défaut ; Amazon Bedrock AgentCore

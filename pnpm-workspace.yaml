@@ -14,3 +14,9 @@ catalog:
   typescript: 6.0.3
   vitest: ^5.1.1
   zod: ^4.6.7
+
+# Install scripts denied on purpose: esbuild ships its binary through optional dependencies
+# and protobufjs only prints a version check. Review any new entry before allowing it.
+allowBuilds:
+  esbuild: false
+  protobufjs: false
