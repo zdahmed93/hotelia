@@ -2,6 +2,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { REAL_HOTEL_BRANDS } from '../src/brand-guard.js';
 import { generateDataset, writeDataset, type Manifest } from '../src/index.js';
 
 const dirs: string[] = [];
@@ -13,10 +14,6 @@ async function tempDir(): Promise<string> {
 afterEach(async () => {
   await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })));
 });
-
-/** Real brands of existing hotel groups: never in the fictional data (CLAUDE.md). */
-const REAL_BRANDS =
-  /\b(accor|ibis|novotel|mercure|sofitel|pullman|fairmont|raffles|mgallery|swiss[oô]tel|m[oö]venpick|adagio|mama shelter|marriott|hilton|hyatt|ihg|radisson|b&b hotels|louvre hotels|campanile|kyriad)\b/i;
 
 describe('writeDataset', () => {
   it('is deterministic: two runs write byte-identical files', async () => {
@@ -69,7 +66,7 @@ describe('writeDataset', () => {
     const manifest = await writeDataset(dir, generateDataset());
     for (const file of manifest.files.filter((f) => f.path.endsWith('.json'))) {
       const text = await readFile(join(dir, file.path), 'utf8');
-      expect(text, file.path).not.toMatch(REAL_BRANDS);
+      expect(text, file.path).not.toMatch(REAL_HOTEL_BRANDS);
     }
   });
 });

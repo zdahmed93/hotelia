@@ -1,7 +1,21 @@
-import { brandSchema, hotelSchema } from '@hotelia/shared';
+import {
+  availabilitySchema,
+  bookingSchema,
+  brandSchema,
+  hotelSchema,
+  lostItemSchema,
+  memberSchema,
+  roomSchema,
+  roomStatusSchema,
+} from '@hotelia/shared';
 import { z } from 'zod';
 import { BRANDS } from './data/brands.js';
 import { HOTELS } from './data/hotels.js';
+import { generateLostItems } from './generators/lost-items.js';
+import { generateMembers, MEMBER_COUNT } from './generators/members.js';
+import { generateRooms } from './generators/rooms.js';
+import { generateStays } from './generators/stays.js';
+import { overbookingScenarioSchema } from './scenarios.js';
 
 /** Default seed of `pnpm fixtures:generate`: the committed demo data is generated with it. */
 export const DEFAULT_SEED = 20261124;
@@ -29,6 +43,16 @@ export const datasetSchema = z
     meta: datasetMetaSchema,
     brands: z.array(brandSchema).length(3),
     hotels: z.array(hotelSchema).length(12),
+    members: z.array(memberSchema).length(MEMBER_COUNT),
+    rooms: z.array(roomSchema),
+    roomStatuses: z.array(roomStatusSchema),
+    bookings: z.array(bookingSchema),
+    availability: z.array(availabilitySchema),
+    lostItems: z.array(lostItemSchema),
+    /** Ground truth for the agents and their evals. */
+    scenarios: z.object({
+      overbooking: z.array(overbookingScenarioSchema),
+    }),
   })
   .superRefine((d, ctx) => {
     const brands = new Set(d.brands.map((b) => b.code));
@@ -59,5 +83,20 @@ export function generateDataset(options: GenerateOptions = {}): Dataset {
     seed: options.seed ?? DEFAULT_SEED,
     anchorDate: options.anchorDate ?? DEFAULT_ANCHOR_DATE,
   });
-  return datasetSchema.parse({ meta, brands: BRANDS, hotels: HOTELS });
+  const { seed, anchorDate } = meta;
+  const members = generateMembers(seed, anchorDate, HOTELS);
+  const rooms = generateRooms(seed, HOTELS);
+  const stays = generateStays(seed, anchorDate, HOTELS, rooms, members);
+  return datasetSchema.parse({
+    meta,
+    brands: BRANDS,
+    hotels: HOTELS,
+    members,
+    rooms,
+    roomStatuses: stays.roomStatuses,
+    bookings: stays.bookings,
+    availability: stays.availability,
+    lostItems: generateLostItems(seed, anchorDate, HOTELS, stays.bookings),
+    scenarios: { overbooking: stays.overbooking },
+  });
 }

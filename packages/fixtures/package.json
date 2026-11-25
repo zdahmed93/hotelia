@@ -12,6 +12,7 @@
     "fixtures:generate": "tsx src/cli/generate.ts"
   },
   "dependencies": {
+    "@faker-js/faker": "10.6.0",
     "@hotelia/shared": "workspace:*",
     "zod": "catalog:"
   },

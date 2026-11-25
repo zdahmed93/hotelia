@@ -24,12 +24,23 @@ const MANIFEST = 'manifest.json';
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
+/** Large arrays: one compact object per line, readable and diff-friendly. */
+const jsonLines = (items: readonly unknown[]): string =>
+  items.length === 0 ? '[]\n' : `[\n${items.map((i) => JSON.stringify(i)).join(',\n')}\n]\n`;
+
 /** Every file of a generation, in a stable order. */
 export async function renderFiles(dataset: Dataset): Promise<GeneratedFile[]> {
   return [
     { path: 'meta.json', content: json(dataset.meta) },
     { path: 'brands.json', content: json(dataset.brands) },
     { path: 'hotels.json', content: json(dataset.hotels) },
+    { path: 'members.json', content: jsonLines(dataset.members) },
+    { path: 'rooms.json', content: jsonLines(dataset.rooms) },
+    { path: 'room-statuses.json', content: jsonLines(dataset.roomStatuses) },
+    { path: 'bookings.json', content: jsonLines(dataset.bookings) },
+    { path: 'availability.json', content: jsonLines(dataset.availability) },
+    { path: 'lost-items.json', content: jsonLines(dataset.lostItems) },
+    { path: 'scenarios/overbooking.json', content: json(dataset.scenarios.overbooking) },
   ];
 }
 
