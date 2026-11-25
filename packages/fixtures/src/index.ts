@@ -2,6 +2,7 @@ export { BREAKFAST_ITEMS } from './data/breakfast.js';
 export { BRANDS } from './data/brands.js';
 export { LISTING_ISSUES } from './data/listings.js';
 export { ROOM_CHECKLISTS } from './data/documents.js';
+export { deliveryNoteSvg, type DeliveryNoteContext } from './delivery-notes.js';
 export {
   documentAttackSchema,
   documentPageSchema,
@@ -24,6 +25,14 @@ export { addDays, dayOfWeek, dayOfYear, monthOf, nightsBetween } from './dates.j
 export { BREAKFAST_HISTORY_DAYS, WEATHER_FORECAST_DAYS } from './generators/weather.js';
 export {
   attackTechniqueSchema,
+  deliveryDiscrepancySchema,
+  deliveryNoteSchema,
+  voiceActionSchema,
+  voiceReportSchema,
+  type DeliveryDiscrepancy,
+  type DeliveryNote,
+  type VoiceAction,
+  type VoiceReport,
   listingAuditSchema,
   listingFieldSchema,
   listingIssueSchema,

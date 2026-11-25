@@ -21,6 +21,7 @@
     "db:seed": "pnpm --filter @hotelia/db db:seed",
     "db:studio": "pnpm --filter @hotelia/db db:studio",
     "fixtures:generate": "pnpm --filter @hotelia/fixtures fixtures:generate",
+    "fixtures:audio": "pnpm --filter @hotelia/fixtures fixtures:audio",
     "api:generate": "pnpm --filter @hotelia/api openapi:export && pnpm --filter @hotelia/api-client generate",
     "e2e": "pnpm --filter @hotelia/web e2e"
   },

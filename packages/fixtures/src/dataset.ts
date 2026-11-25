@@ -25,6 +25,7 @@ import { BREAKFAST_ITEMS } from './data/breakfast.js';
 import { ROOM_CHECKLISTS } from './data/documents.js';
 import { HOTELS } from './data/hotels.js';
 import { documentAttackSchema, documentSourceSchema } from './document-source.js';
+import { buildDeliveryNotes } from './delivery-notes.js';
 import { buildDocumentAttacks, buildDocuments } from './documents.js';
 import { generateBreakfast } from './generators/breakfast.js';
 import { generateListings } from './generators/listings.js';
@@ -37,10 +38,13 @@ import { generateStock } from './generators/stock.js';
 import { generateTickets, TICKET_COUNT } from './generators/tickets.js';
 import { generateWeather } from './generators/weather.js';
 import {
+  deliveryNoteSchema,
   listingAuditSchema,
   overbookingScenarioSchema,
   reviewLabelSchema,
+  voiceReportSchema,
 } from './scenarios.js';
+import { buildVoiceReports } from './voice-reports.js';
 
 /** Default seed of `pnpm fixtures:generate`: the committed demo data is generated with it. */
 export const DEFAULT_SEED = 20261124;
@@ -92,6 +96,8 @@ export const datasetSchema = z
       reviews: z.array(reviewLabelSchema).length(REVIEW_COUNT),
       listingAudit: z.array(listingAuditSchema),
       documentAttacks: z.array(documentAttackSchema),
+      deliveryNotes: z.array(deliveryNoteSchema),
+      voiceReports: z.array(voiceReportSchema),
     }),
   })
   .superRefine((d, ctx) => {
@@ -158,6 +164,8 @@ export function generateDataset(options: GenerateOptions = {}): Dataset {
       reviews: reviews.labels,
       listingAudit: listings.audits,
       documentAttacks: buildDocumentAttacks(),
+      deliveryNotes: buildDeliveryNotes(stock.purchaseOrders, stock.products),
+      voiceReports: buildVoiceReports(),
     },
   });
 }

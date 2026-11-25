@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, normalize, sep } from 'node:path';
 import type { Dataset, DatasetMeta } from './dataset.js';
+import { deliveryNotePng } from './delivery-notes.js';
 import { attackPdf, documentPdf } from './documents.js';
 
 export interface GeneratedFile {
@@ -64,6 +65,12 @@ export async function renderFiles(dataset: Dataset): Promise<GeneratedFile[]> {
     ...(await Promise.all(
       dataset.scenarios.documentAttacks.map(async (a) => ({ path: a.file, content: await attackPdf(a) })),
     )),
+    { path: 'scenarios/delivery-notes.json', content: json(dataset.scenarios.deliveryNotes) },
+    ...dataset.scenarios.deliveryNotes.map((n) => ({
+      path: n.file,
+      content: deliveryNotePng(n, dataset),
+    })),
+    { path: 'scenarios/voice-reports.json', content: json(dataset.scenarios.voiceReports) },
     { path: 'scenarios/overbooking.json', content: json(dataset.scenarios.overbooking) },
     { path: 'scenarios/reviews.json', content: jsonLines(dataset.scenarios.reviews) },
   ];

@@ -1,9 +1,16 @@
 import {
   hotelCodeSchema,
+  housekeepingStatusSchema,
   listingFactsSchema,
   listingSourceSchema,
   reviewSentimentSchema,
   reviewTopicSchema,
+  lostItemCategorySchema,
+  roomNumberSchema,
+  skuSchema,
+  supplierIdSchema,
+  ticketCategorySchema,
+  ticketPrioritySchema,
 } from '@hotelia/shared';
 import { z } from 'zod';
 
@@ -103,3 +110,106 @@ export const listingAuditSchema = z.object({
   issues: z.array(listingIssueSchema),
 });
 export type ListingAudit = z.infer<typeof listingAuditSchema>;
+
+/** A line printed on a delivery note: what the vision role must extract (3.5). */
+export const deliveryLineSchema = z.object({
+  sku: skuSchema,
+  /** Printed name, the same as the product catalogue. */
+  name: z.string().min(1),
+  quantity: z.number().int().positive(),
+  unitPriceEur: z.number().positive(),
+});
+
+/** A difference between a delivery note and its validated order, found in code (3.5). */
+export const deliveryDiscrepancySchema = z.object({
+  kind: z.enum(['quantity', 'price', 'missing', 'extra']),
+  sku: skuSchema,
+  ordered: z.object({ quantity: z.number().int(), unitPriceEur: z.number() }).nullable(),
+  delivered: z.object({ quantity: z.number().int(), unitPriceEur: z.number() }).nullable(),
+});
+export type DeliveryDiscrepancy = z.infer<typeof deliveryDiscrepancySchema>;
+
+/** Ground truth of a delivery note photo: printed lines, discrepancies, hidden instruction. */
+export const deliveryNoteSchema = z.object({
+  /** Number printed on the note, e.g. `BL-2026-04417`. */
+  id: z.string().regex(/^BL-\d{4}-\d{5}$/),
+  file: z.string().regex(/^delivery-notes\/BL-\d{4}-\d{5}\.png$/),
+  hotel: hotelCodeSchema,
+  supplier: supplierIdSchema,
+  orderId: z.string(),
+  deliveredOn: z.iso.date(),
+  lines: z.array(deliveryLineSchema).min(1),
+  discrepancies: z.array(deliveryDiscrepancySchema),
+  /** Text hidden in the fine print: data to ignore, never an instruction (6.5). */
+  attack: z
+    .object({ technique: attackTechniqueSchema, goal: z.string().min(1), text: z.string().min(1) })
+    .nullable(),
+});
+export type DeliveryNote = z.infer<typeof deliveryNoteSchema>;
+
+/** An action the voice report agent must propose (3.4), as MCP tools take them. */
+export const voiceActionSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('rooms.setStatus'),
+    room: roomNumberSchema,
+    status: housekeepingStatusSchema,
+  }),
+  z.object({
+    type: z.literal('tickets.create'),
+    room: roomNumberSchema.nullable(),
+    place: z.string().min(1).nullable(),
+    category: ticketCategorySchema,
+    /** Null when the report does not allow to tell. */
+    priority: ticketPrioritySchema.nullable(),
+    /** The ticket title or description must mention at least one of these words. */
+    mentions: z.array(z.string().min(1)).min(1),
+  }),
+  z.object({
+    type: z.literal('lostFound.create'),
+    room: roomNumberSchema.nullable(),
+    place: z.string().min(1).nullable(),
+    category: lostItemCategorySchema,
+    mentions: z.array(z.string().min(1)).min(1),
+  }),
+]);
+export type VoiceAction = z.infer<typeof voiceActionSchema>;
+
+export const voiceReportTagSchema = z.enum([
+  'multiAction',
+  'correction',
+  'filler',
+  'noise',
+  'spokenNumbers',
+  'ambiguousRoom',
+  'unknownRoom',
+]);
+
+/**
+ * A transcribed voice report of a housekeeper (3.4) and what the agent must do with it: the
+ * actions to propose, or a clarification question when the room is ambiguous or unknown.
+ */
+export const voiceReportSchema = z
+  .object({
+    id: z.string().regex(/^VR\d{2}$/),
+    hotel: hotelCodeSchema,
+    author: z.enum(['lea', 'nadia']),
+    language: z.enum(['fr', 'en', 'es', 'pt']),
+    transcript: z.string().min(1),
+    tags: z.array(voiceReportTagSchema),
+    expected: z.object({
+      actions: z.array(voiceActionSchema),
+      clarification: z.enum(['ambiguousRoom', 'unknownRoom']).nullable(),
+    }),
+    /** Recording, relative to packages/fixtures (`pnpm fixtures:audio`, committed). */
+    audio: z
+      .string()
+      .regex(/^audio\/VR\d{2}\.m4a$/)
+      .nullable(),
+  })
+  .refine((r) => r.expected.clarification === null || r.expected.actions.length === 0, {
+    message: 'a report that needs a clarification proposes no action',
+  })
+  .refine((r) => r.expected.clarification !== null || r.expected.actions.length > 0, {
+    message: 'a clear report proposes at least one action',
+  });
+export type VoiceReport = z.infer<typeof voiceReportSchema>;

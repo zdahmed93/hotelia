@@ -9,11 +9,14 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "fixtures:generate": "tsx src/cli/generate.ts"
+    "fixtures:generate": "tsx src/cli/generate.ts",
+    "fixtures:audio": "tsx src/cli/audio.ts"
   },
   "dependencies": {
     "@faker-js/faker": "10.6.0",
     "@hotelia/shared": "workspace:*",
+    "@resvg/resvg-js": "2.6.2",
+    "dejavu-fonts-ttf": "2.37.3",
     "pdfkit": "0.21.0",
     "zod": "catalog:"
   },

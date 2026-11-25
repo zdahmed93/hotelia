@@ -31,9 +31,9 @@ Référence : phase 1 de `docs/ROADMAP.md`. Pas d'évals dans cette phase (ni ag
       prévision batte une moyenne naïve) — `5c6cc8d`
 - [x] 5. Fiches de l'audit 5.1 : 3 sources × 12 hôtels, incohérences injectées sur 6 hôtels,
       vérité terrain — `4ac632d`
-- [ ] 6. ~15 PDF (pdfkit, dates fixées, polices standard) et leur manifeste (marque, rôles,
+- [x] 6. ~15 PDF (pdfkit, dates fixées, polices standard) et leur manifeste (marque, rôles,
       langue, pages) ; procédure sécurité ≥ 12 pages avec la carte de chambre perdue ;
-      checklist de chambre par marque ; un PDF piégé rangé à part
+      checklist de chambre par marque ; un PDF piégé rangé à part — `4d140cc`
 - [ ] 7. 4 bons de livraison (SVG → PNG avec @resvg/resvg-js : 2 avec écarts, 1 avec instruction
       cachée), 20 rapports vocaux FR/EN/ES/PT avec actions attendues, ~6 audios
       (`pnpm fixtures:audio`, macOS, committés, hors déterminisme)

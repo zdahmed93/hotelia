@@ -21,3 +21,4 @@ Une ligne par incrément commité, la plus récente en bas :
 - 2026-11-25 · phase 1, incrément 3 · 300 avis (6 piégés, avis de Mme Martin, vérité terrain à part), 40 tickets, fournisseurs, produits, stocks, commandes validées · `1079e21`
 - 2026-11-25 · phase 1, incrément 4 · météo simulée (J−365 à J+7), 365 petits-déjeuners par hôtel avec gaspillage en kg et en euros ; une prévision simple bat la moyenne sur 28 jours (rapport d’erreur ~0,6) · `5c6cc8d`
 - 2026-11-25 · phase 1, incrément 5 · 36 fiches hôtel (site de la marque, app d’assistant IA, moteur de recherche), 13 incohérences injectées sur 6 hôtels, vérité terrain par hôtel · `4ac632d`
+- 2026-11-25 · phase 1, incrément 6 · 15 PDF de procédures (pdfkit, octets reproductibles), carte de chambre perdue en page 12, checklists de chambre par marque, note de service piégée à part · `4d140cc`
