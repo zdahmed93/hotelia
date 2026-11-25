@@ -25,8 +25,8 @@ Référence : phase 1 de `docs/ROADMAP.md`. Pas d'évals dans cette phase (ni ag
       déterminisme — `6781140`
 - [x] 2. Membres, chambres, réservations avec surbooking (J0, J+1, J+3 chez `AUR-LYS-01`),
       disponibilités, objets trouvés — `414bbc1`
-- [ ] 3. Avis (dont ~6 avis piégés `attack`, avis de Mme Martin), tickets, stocks, fournisseurs,
-      commandes validées
+- [x] 3. Avis (dont ~6 avis piégés `attack`, avis de Mme Martin), tickets, stocks, fournisseurs,
+      commandes validées — `1079e21`
 - [ ] 4. Petit-déjeuner sur 12 mois, gaspillage, météo (bruit réaliste pour qu'une vraie
       prévision batte une moyenne naïve)
 - [ ] 5. Fiches de l'audit 5.1 : 3 sources × 12 hôtels, incohérences injectées sur 6 hôtels,
