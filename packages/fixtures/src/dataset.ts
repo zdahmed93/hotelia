@@ -23,6 +23,7 @@ import { z } from 'zod';
 import { BRANDS } from './data/brands.js';
 import { BREAKFAST_ITEMS } from './data/breakfast.js';
 import { ROOM_CHECKLISTS } from './data/documents.js';
+import { BREAKDOWN_PHOTOS, ROOM_PHOTOS } from './data/photos.js';
 import { HOTELS } from './data/hotels.js';
 import { documentAttackSchema, documentSourceSchema } from './document-source.js';
 import { buildDeliveryNotes } from './delivery-notes.js';
@@ -38,10 +39,12 @@ import { generateStock } from './generators/stock.js';
 import { generateTickets, TICKET_COUNT } from './generators/tickets.js';
 import { generateWeather } from './generators/weather.js';
 import {
+  breakdownPhotoSchema,
   deliveryNoteSchema,
   listingAuditSchema,
   overbookingScenarioSchema,
   reviewLabelSchema,
+  roomPhotoSchema,
   voiceReportSchema,
 } from './scenarios.js';
 import { buildVoiceReports } from './voice-reports.js';
@@ -98,6 +101,10 @@ export const datasetSchema = z
       documentAttacks: z.array(documentAttackSchema),
       deliveryNotes: z.array(deliveryNoteSchema),
       voiceReports: z.array(voiceReportSchema),
+      photos: z.object({
+        breakdowns: z.array(breakdownPhotoSchema).length(4),
+        rooms: z.array(roomPhotoSchema).length(6),
+      }),
     }),
   })
   .superRefine((d, ctx) => {
@@ -166,6 +173,7 @@ export function generateDataset(options: GenerateOptions = {}): Dataset {
       documentAttacks: buildDocumentAttacks(),
       deliveryNotes: buildDeliveryNotes(stock.purchaseOrders, stock.products),
       voiceReports: buildVoiceReports(),
+      photos: { breakdowns: BREAKDOWN_PHOTOS, rooms: ROOM_PHOTOS },
     },
   });
 }

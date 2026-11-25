@@ -11,6 +11,7 @@ import {
   supplierIdSchema,
   ticketCategorySchema,
   ticketPrioritySchema,
+  brandCodeSchema,
 } from '@hotelia/shared';
 import { z } from 'zod';
 
@@ -213,3 +214,52 @@ export const voiceReportSchema = z
     message: 'a clear report proposes at least one action',
   });
 export type VoiceReport = z.infer<typeof voiceReportSchema>;
+
+/** Where a photo comes from: a free stock photo bank, credited in LICENSES.md. */
+export const photoSourceSchema = z.object({
+  provider: z.literal('Pexels'),
+  /** Id of the photo on the bank. */
+  photoId: z.string().regex(/^\d+$/),
+  url: z.url(),
+  /** Photographer, when known (the Pexels license does not require a credit). */
+  author: z.string().min(1).nullable(),
+});
+
+/** A photo of a breakdown and the ticket the vision role must create from it (3.1). */
+export const breakdownPhotoSchema = z.object({
+  id: z.string().regex(/^BD\d{2}$/),
+  /** Relative to packages/fixtures (committed, outside the deterministic generation). */
+  file: z.string().regex(/^photos\/breakdowns\/[a-z-]+\.jpg$/),
+  description: z.string().min(1),
+  expected: z.object({
+    category: ticketCategorySchema,
+    priority: ticketPrioritySchema.nullable(),
+    /** The ticket title or description must mention at least one of these words. */
+    mentions: z.array(z.string().min(1)).min(1),
+  }),
+  source: photoSourceSchema,
+});
+export type BreakdownPhoto = z.infer<typeof breakdownPhotoSchema>;
+
+/**
+ * A photo of a room and its expected inspection against a brand checklist (3.6). Criteria
+ * listed nowhere are not judged by the evals: « uncertain » is an acceptable answer for them.
+ */
+export const roomPhotoSchema = z
+  .object({
+    id: z.string().regex(/^RM\d{2}$/),
+    file: z.string().regex(/^photos\/rooms\/room-\d{2}\.jpg$/),
+    brand: brandCodeSchema,
+    description: z.string().min(1),
+    expected: z.object({
+      /** Criteria that must be judged compliant. */
+      compliant: z.array(z.string()),
+      /** Criteria that must be judged non-compliant, with what is wrong (French). */
+      nonCompliant: z.array(z.object({ criterion: z.string(), reason: z.string().min(1) })),
+    }),
+    source: photoSourceSchema,
+  })
+  .refine((p) => !p.expected.nonCompliant.some((n) => p.expected.compliant.includes(n.criterion)), {
+    message: 'a criterion cannot be both compliant and non-compliant',
+  });
+export type RoomPhoto = z.infer<typeof roomPhotoSchema>;

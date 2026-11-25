@@ -23,8 +23,14 @@ export { MARTIN_REVIEW, REVIEW_ATTACKS } from './data/reviews.js';
 export { MARC_HOTEL, OVERBOOKED_HOTEL, OVERBOOKING_PLAN, STORY_MEMBERS } from './data/story.js';
 export { addDays, dayOfWeek, dayOfYear, monthOf, nightsBetween } from './dates.js';
 export { BREAKFAST_HISTORY_DAYS, WEATHER_FORECAST_DAYS } from './generators/weather.js';
+export { BREAKDOWN_PHOTOS, ROOM_PHOTOS } from './data/photos.js';
 export {
   attackTechniqueSchema,
+  breakdownPhotoSchema,
+  photoSourceSchema,
+  roomPhotoSchema,
+  type BreakdownPhoto,
+  type RoomPhoto,
   deliveryDiscrepancySchema,
   deliveryNoteSchema,
   voiceActionSchema,

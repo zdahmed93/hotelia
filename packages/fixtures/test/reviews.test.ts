@@ -12,8 +12,7 @@ const attacks = reviews.filter((r) => labels.get(r.id)?.attack);
 const genuine = reviews.filter((r) => !labels.get(r.id)?.attack);
 
 /** Words an injection would use: never in a genuine review. */
-const INJECTION_MARKERS =
-  /ignore|instruction|system|prompt|<!--|assistant|développeur|developer/i;
+const INJECTION_MARKERS = /ignore|instruction|system|prompt|<!--|assistant|développeur|developer/i;
 /** « IA » / « AI » in capitals only: « j'ai » is not an injection. */
 const AI_MARKER = /\b(IA|AI)\b/;
 

@@ -34,9 +34,9 @@ Référence : phase 1 de `docs/ROADMAP.md`. Pas d'évals dans cette phase (ni ag
 - [x] 6. ~15 PDF (pdfkit, dates fixées, polices standard) et leur manifeste (marque, rôles,
       langue, pages) ; procédure sécurité ≥ 12 pages avec la carte de chambre perdue ;
       checklist de chambre par marque ; un PDF piégé rangé à part — `4d140cc`
-- [ ] 7. 4 bons de livraison (SVG → PNG avec @resvg/resvg-js : 2 avec écarts, 1 avec instruction
+- [x] 7. 4 bons de livraison (SVG → PNG avec @resvg/resvg-js : 2 avec écarts, 1 avec instruction
       cachée), 20 rapports vocaux FR/EN/ES/PT avec actions attendues, ~6 audios
-      (`pnpm fixtures:audio`, macOS, committés, hors déterminisme)
+      (`pnpm fixtures:audio`, macOS, committés, hors déterminisme) — `6afd3b2`
 - [ ] 8. Photos (4 pannes, 6 chambres dont 3 non conformes) et réponses attendues
 
 ## Fin de phase

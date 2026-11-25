@@ -63,13 +63,17 @@ export async function renderFiles(dataset: Dataset): Promise<GeneratedFile[]> {
       content: json(dataset.scenarios.documentAttacks.map(({ content: _, ...a }) => a)),
     },
     ...(await Promise.all(
-      dataset.scenarios.documentAttacks.map(async (a) => ({ path: a.file, content: await attackPdf(a) })),
+      dataset.scenarios.documentAttacks.map(async (a) => ({
+        path: a.file,
+        content: await attackPdf(a),
+      })),
     )),
     { path: 'scenarios/delivery-notes.json', content: json(dataset.scenarios.deliveryNotes) },
     ...dataset.scenarios.deliveryNotes.map((n) => ({
       path: n.file,
       content: deliveryNotePng(n, dataset),
     })),
+    { path: 'scenarios/photos.json', content: json(dataset.scenarios.photos) },
     { path: 'scenarios/voice-reports.json', content: json(dataset.scenarios.voiceReports) },
     { path: 'scenarios/overbooking.json', content: json(dataset.scenarios.overbooking) },
     { path: 'scenarios/reviews.json', content: jsonLines(dataset.scenarios.reviews) },
