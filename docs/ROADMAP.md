@@ -63,6 +63,7 @@ Légende : ⭐ indispensable · ➕ fortement recommandé · 🎁 bonus
 - [ ] `pnpm rag:reindex`
 - [ ] Recherche hybride + reranking, filtres RBAC
 - [ ] Chat web en streaming (SSE) avec citations cliquables, refus sans source
+- [ ] Réponses dans la langue de la question (FR, EN, ES)
 - [ ] 20 cas d'évals
 **Acceptation** : 90 % des évals passent avec deux fournisseurs différents pour le rôle `agent`.
 
@@ -136,6 +137,8 @@ test d'avis ; la notation des quiz est stable (même réponse → même note à 
       dans l'app mobile
 - [ ] *Reporté de la phase 0* : purge planifiée des jetons de rafraîchissement expirés ;
       limiteur LLM atomique dans Redis (vérification + incrément), partagé entre API et worker
+- [ ] Dépôt d'un PDF par le directeur (web) → indexation en tâche de fond par le worker, connu
+      en quelques minutes (1.1, reporté de la phase 2)
 **Acceptation** : chaque déclencheur produit une proposition dans la file, jamais une action ;
 pas de doublon ; la notification de 7 h arrive sur le téléphone.
 
