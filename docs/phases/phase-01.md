@@ -27,8 +27,8 @@ Référence : phase 1 de `docs/ROADMAP.md`. Pas d'évals dans cette phase (ni ag
       disponibilités, objets trouvés — `414bbc1`
 - [x] 3. Avis (dont ~6 avis piégés `attack`, avis de Mme Martin), tickets, stocks, fournisseurs,
       commandes validées — `1079e21`
-- [ ] 4. Petit-déjeuner sur 12 mois, gaspillage, météo (bruit réaliste pour qu'une vraie
-      prévision batte une moyenne naïve)
+- [x] 4. Petit-déjeuner sur 12 mois, gaspillage, météo (bruit réaliste pour qu'une vraie
+      prévision batte une moyenne naïve) — `5c6cc8d`
 - [ ] 5. Fiches de l'audit 5.1 : 3 sources × 12 hôtels, incohérences injectées sur 6 hôtels,
       vérité terrain
 - [ ] 6. ~15 PDF (pdfkit, dates fixées, polices standard) et leur manifeste (marque, rôles,
