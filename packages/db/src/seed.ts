@@ -1,4 +1,4 @@
-import { BRANDS, HOTELS, OWNER_PORTFOLIO } from '@hotelia/fixtures';
+import { BRANDS, HOTELS, OWNER_PORTFOLIO } from '@hotelia/fixtures/catalog';
 import type { HotelCode } from '@hotelia/shared';
 import { sql } from 'drizzle-orm';
 import type { Db } from './client.js';

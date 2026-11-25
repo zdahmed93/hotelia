@@ -26,7 +26,7 @@ export type DocumentTopic = z.infer<typeof documentTopicSchema>;
 export const procedureDocumentSchema = z.object({
   /** Stable kebab-case id, also the file name without extension. */
   id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
-  /** Path of the PDF relative to the fixtures folder. */
+  /** Path of the PDF, relative to the generated folder (`packages/fixtures/generated`). */
   file: z.string().regex(/^documents\/[a-z0-9-]+\.pdf$/),
   title: z.string().min(1),
   /** Null for a document of the whole group, read in every brand. */

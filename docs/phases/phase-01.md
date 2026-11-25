@@ -40,9 +40,9 @@ Référence : phase 1 de `docs/ROADMAP.md`. Pas d'évals dans cette phase (ni ag
 - [x] 8. Photos (4 pannes, 6 chambres dont 3 non conformes) et réponses attendues — `a8e22c0`
 
 ### Correctifs de fin de phase (décidés le 25 novembre 2026, après relecture et test de sécurité)
-- [ ] 9. Données : chambre « single » du surbooking J+3 (type absent chez Marc) et contrôle des
+- [x] 9. Données : chambre « single » du surbooking J+3 (type absent chez Marc) et contrôle des
       types réservés, intégrité des références (chambres, réservations, membres), tris
-      indépendants de la langue de la machine, bons de livraison datés au plus tard de J0
+      indépendants de la langue de la machine, bons de livraison datés au plus tard de J0 — `840ef9b`
 - [ ] 10. Robustesse : écriture atomique de `generated/`, point d'entrée léger pour le seed
       (l'API ne charge plus le générateur), audios et photos copiés dans `generated/` (une seule
       base de chemins), manifeste qui lie chaque audio à son texte

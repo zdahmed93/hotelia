@@ -1,5 +1,5 @@
 import { createDatabase, hotels, users } from '@hotelia/db';
-import { HOTELS, OWNER_PORTFOLIO } from '@hotelia/fixtures';
+import { HOTELS, OWNER_PORTFOLIO } from '@hotelia/fixtures/catalog';
 import type { INestApplication } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';

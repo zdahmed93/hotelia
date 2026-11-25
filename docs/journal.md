@@ -24,3 +24,4 @@ Une ligne par incrément commité, la plus récente en bas :
 - 2026-11-25 · phase 1, incrément 6 · 15 PDF de procédures (pdfkit, octets reproductibles), carte de chambre perdue en page 12, checklists de chambre par marque, note de service piégée à part · `4d140cc`
 - 2026-11-25 · phase 1, incrément 7 · 4 bons de livraison en PNG (2 avec écarts, 1 piégé), 20 rapports vocaux FR/EN/ES/PT avec actions attendues, 6 audios macOS committés · `6afd3b2`
 - 2026-11-25 · phase 1, incrément 8 · 4 photos de pannes et 6 photos de chambres (Pexels, sans métadonnées) avec réponses attendues, LICENSES.md · `a8e22c0`
+- 2026-11-25 · phase 1, incrément 9 · surbooking J+3 cohérent (plus de single chez Marc), contrôle des types réservés, tests d'intégrité, tris indépendants de la langue, bons datés de J0 · `840ef9b`

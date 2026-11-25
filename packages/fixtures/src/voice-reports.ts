@@ -10,3 +10,10 @@ export function buildVoiceReports(): VoiceReport[] {
     audio: recorded ? `audio/${report.id}.m4a` : null,
   }));
 }
+
+/** What a recording reads: the transcript without its stage directions (« [bruit] »). */
+export const spokenText = (transcript: string): string =>
+  transcript
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();

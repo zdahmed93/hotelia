@@ -1,5 +1,5 @@
 export { BREAKFAST_ITEMS } from './data/breakfast.js';
-export { BRANDS } from './data/brands.js';
+export { BRANDS, HOTELS, OWNER_PORTFOLIO } from './catalog.js';
 export { LISTING_ISSUES } from './data/listings.js';
 export { ROOM_CHECKLISTS } from './data/documents.js';
 export { deliveryNoteSvg, type DeliveryNoteContext } from './delivery-notes.js';
@@ -11,7 +11,6 @@ export {
   type DocumentPage,
   type DocumentSource,
 } from './document-source.js';
-export { HOTELS, OWNER_PORTFOLIO } from './data/hotels.js';
 export {
   LOW_STOCK_SKUS,
   OUT_OF_STOCK_SKU,

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
-import { dirname, join, normalize, sep } from 'node:path';
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { basename, dirname, join, normalize, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Dataset, DatasetMeta } from './dataset.js';
 import { deliveryNotePng } from './delivery-notes.js';
 import { attackPdf, documentPdf } from './documents.js';
@@ -23,6 +24,9 @@ export interface Manifest {
 }
 
 const MANIFEST = 'manifest.json';
+
+/** The fixtures package: recordings and photos are committed there, outside `generated/`. */
+const PACKAGE_DIR = fileURLToPath(new URL('..', import.meta.url));
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
@@ -77,16 +81,67 @@ export async function renderFiles(dataset: Dataset): Promise<GeneratedFile[]> {
     { path: 'scenarios/voice-reports.json', content: json(dataset.scenarios.voiceReports) },
     { path: 'scenarios/overbooking.json', content: json(dataset.scenarios.overbooking) },
     { path: 'scenarios/reviews.json', content: jsonLines(dataset.scenarios.reviews) },
+    ...(await committedAssets(dataset)),
   ];
 }
 
 /**
- * Writes a generation into `dir`, replacing the previous one. A non-empty folder without a
- * manifest is refused, so a wrong `--out` never wipes unrelated files.
+ * Recordings and photos referenced by the scenarios, copied as they are: every `file` and
+ * `audio` path of the generation is relative to the same folder.
+ */
+async function committedAssets(dataset: Dataset): Promise<GeneratedFile[]> {
+  const { voiceReports, photos } = dataset.scenarios;
+  const paths = [
+    ...voiceReports.flatMap((r) => (r.audio ? [r.audio] : [])),
+    ...photos.breakdowns.map((p) => p.file),
+    ...photos.rooms.map((p) => p.file),
+  ];
+  return Promise.all(
+    paths.map(async (path) => ({
+      path,
+      content: new Uint8Array(await readFile(join(PACKAGE_DIR, path))),
+    })),
+  );
+}
+
+/**
+ * Writes a generation into `dir`, replacing the previous one. Everything is rendered first,
+ * then written to a sibling folder that replaces `dir` in one rename: a failure leaves the
+ * previous generation untouched. A non-empty folder without a manifest is refused, so a wrong
+ * `--out` never wipes unrelated files.
  */
 export async function writeDataset(dir: string, dataset: Dataset): Promise<Manifest> {
-  await clearPreviousGeneration(dir);
+  const target = resolve(dir);
+  await assertReplaceable(target);
   const files = await renderFiles(dataset);
+
+  const parent = dirname(target);
+  await mkdir(parent, { recursive: true });
+  const staging = await mkdtemp(join(parent, `.${basename(target)}.tmp-`));
+  let manifest: Manifest;
+  try {
+    manifest = await writeFiles(staging, dataset.meta, files);
+  } catch (error) {
+    await rm(staging, { recursive: true, force: true });
+    throw error;
+  }
+
+  const previous = `${staging}-previous`;
+  const exists = await readdir(target).then(
+    () => true,
+    () => false,
+  );
+  if (exists) await rename(target, previous);
+  await rename(staging, target);
+  if (exists) await rm(previous, { recursive: true, force: true });
+  return manifest;
+}
+
+async function writeFiles(
+  dir: string,
+  meta: DatasetMeta,
+  files: readonly GeneratedFile[],
+): Promise<Manifest> {
   const entries: ManifestFile[] = [];
   for (const file of files) {
     const target = safeJoin(dir, file.path);
@@ -100,29 +155,25 @@ export async function writeDataset(dir: string, dataset: Dataset): Promise<Manif
     });
   }
   entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-  const manifest: Manifest = { meta: dataset.meta, files: entries };
+  const manifest: Manifest = { meta, files: entries };
   await writeFile(join(dir, MANIFEST), json(manifest));
   return manifest;
 }
 
-async function clearPreviousGeneration(dir: string): Promise<void> {
+/** `dir` may be missing, empty, or a previous generation (it has a manifest). */
+async function assertReplaceable(dir: string): Promise<void> {
   let entries: string[];
   try {
     entries = await readdir(dir);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      await mkdir(dir, { recursive: true });
-      return;
-    }
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
     throw error;
   }
-  if (entries.length === 0) return;
-  if (!entries.includes(MANIFEST)) {
+  if (entries.length > 0 && !entries.includes(MANIFEST)) {
     throw new Error(
       `Refusing to overwrite ${dir}: it is not empty and has no ${MANIFEST} from a previous generation.`,
     );
   }
-  await Promise.all(entries.map((e) => rm(join(dir, e), { recursive: true, force: true })));
 }
 
 function safeJoin(dir: string, path: string): string {

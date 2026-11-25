@@ -201,7 +201,7 @@ export const voiceReportSchema = z
       actions: z.array(voiceActionSchema),
       clarification: z.enum(['ambiguousRoom', 'unknownRoom']).nullable(),
     }),
-    /** Recording, relative to packages/fixtures (`pnpm fixtures:audio`, committed). */
+    /** Recording, relative to the generated folder (committed in packages/fixtures/audio, copied). */
     audio: z
       .string()
       .regex(/^audio\/VR\d{2}\.m4a$/)
@@ -228,7 +228,7 @@ export const photoSourceSchema = z.object({
 /** A photo of a breakdown and the ticket the vision role must create from it (3.1). */
 export const breakdownPhotoSchema = z.object({
   id: z.string().regex(/^BD\d{2}$/),
-  /** Relative to packages/fixtures (committed, outside the deterministic generation). */
+  /** Relative to the generated folder (committed in packages/fixtures/photos, copied). */
   file: z.string().regex(/^photos\/breakdowns\/[a-z-]+\.jpg$/),
   description: z.string().min(1),
   expected: z.object({
