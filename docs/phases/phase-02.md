@@ -11,9 +11,10 @@ dit « je ne sais pas » quand aucun document ne répond.
 
 ## Décisions du développeur
 - **Recherche hybride** : vecteurs denses par le rôle `embedding` (Mistral), vecteurs sparse
-  calculés en TypeScript (mots normalisés : casse, accents, apostrophe `’`, mots vides FR/EN/ES ;
-  fréquences seulement), IDF calculé par Qdrant (`modifier: idf`). Fusion des deux recherches,
-  puis reclassement par le rôle `rerank`. ADR 0002.
+  calculés par Qdrant lui-même (`model: qdrant/bm25`, racinisation et mots vides selon la langue
+  du document, IDF par Qdrant). Fusion RRF des recherches, puis reclassement par le rôle
+  `rerank`. ADR 0002. Révisé le 25 novembre 2026 : l'encodeur sparse maison prévu d'abord
+  reposait sur une information fausse (BM25 de Qdrant supposé réservé au cloud).
 - **Périmètre** : réponses dans la langue de la question (FR, EN, ES) dans cette phase. Le dépôt
   d'un PDF par le directeur, avec indexation automatique, est reporté à la phase 8 (worker et
   bus d'événements).
@@ -26,7 +27,7 @@ dit « je ne sais pas » quand aucun document ne répond.
 
 ## Architecture
 - `packages/rag` : texte des PDF page par page, découpage en passages (page et titre gardés),
-  vecteurs sparse, stockage Qdrant, indexation depuis `documents.json` uniquement (jamais
+  stockage Qdrant (vecteur dense + BM25 de Qdrant), indexation depuis `documents.json` uniquement (jamais
   `generated/eval/`), recherche hybride filtrée, reclassement. Collection nommée d'après le
   modèle d'embeddings (`standards__mistral-embed`) ; changer de modèle exige `pnpm rag:reindex`.
 - `packages/agents/src/knowledge/` : graphe LangGraph « chercher → répondre ou refuser ». Prompts
@@ -48,7 +49,7 @@ dit « je ne sais pas » quand aucun document ne répond.
 
 ## Incréments
 - [ ] 1. Fondations du RAG, sans réseau : ADR 0002, texte des PDF par page, découpage en
-      passages, encodeur sparse (accents, `’`, mots vides FR/EN/ES)
+      passages (page, titre, langue gardés)
 - [ ] 2. Indexation : stockage Qdrant, indexation depuis `documents.json` (idempotente, passages
       d'un document modifié remplacés), `pnpm rag:reindex`, tests d'intégration sur le Qdrant
       local avec le fournisseur `fake`

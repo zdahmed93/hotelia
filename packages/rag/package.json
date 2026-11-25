@@ -1,0 +1,24 @@
+{
+  "name": "@hotelia/rag",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hotelia/shared": "workspace:*",
+    "unpdf": "2.2.2",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hotelia/fixtures": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
