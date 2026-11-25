@@ -1,6 +1,15 @@
 export { BREAKFAST_ITEMS } from './data/breakfast.js';
 export { BRANDS } from './data/brands.js';
 export { LISTING_ISSUES } from './data/listings.js';
+export { ROOM_CHECKLISTS } from './data/documents.js';
+export {
+  documentAttackSchema,
+  documentPageSchema,
+  documentSourceSchema,
+  type DocumentAttack,
+  type DocumentPage,
+  type DocumentSource,
+} from './document-source.js';
 export { HOTELS, OWNER_PORTFOLIO } from './data/hotels.js';
 export {
   LOW_STOCK_SKUS,

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, normalize, sep } from 'node:path';
 import type { Dataset, DatasetMeta } from './dataset.js';
+import { attackPdf, documentPdf } from './documents.js';
 
 export interface GeneratedFile {
   /** POSIX path relative to the output folder. */
@@ -51,6 +52,18 @@ export async function renderFiles(dataset: Dataset): Promise<GeneratedFile[]> {
     { path: 'weather.json', content: jsonLines(dataset.weather) },
     { path: 'listings.json', content: jsonLines(dataset.listings) },
     { path: 'scenarios/listing-audit.json', content: json(dataset.scenarios.listingAudit) },
+    { path: 'documents.json', content: json(dataset.documents.map(({ content: _, ...d }) => d)) },
+    { path: 'room-checklists.json', content: json(dataset.roomChecklists) },
+    ...(await Promise.all(
+      dataset.documents.map(async (d) => ({ path: d.file, content: await documentPdf(d) })),
+    )),
+    {
+      path: 'scenarios/document-attacks.json',
+      content: json(dataset.scenarios.documentAttacks.map(({ content: _, ...a }) => a)),
+    },
+    ...(await Promise.all(
+      dataset.scenarios.documentAttacks.map(async (a) => ({ path: a.file, content: await attackPdf(a) })),
+    )),
     { path: 'scenarios/overbooking.json', content: json(dataset.scenarios.overbooking) },
     { path: 'scenarios/reviews.json', content: jsonLines(dataset.scenarios.reviews) },
   ];

@@ -11,6 +11,7 @@ import {
   productSchema,
   purchaseOrderSchema,
   reviewSchema,
+  roomChecklistSchema,
   roomSchema,
   roomStatusSchema,
   stockItemSchema,
@@ -21,7 +22,10 @@ import {
 import { z } from 'zod';
 import { BRANDS } from './data/brands.js';
 import { BREAKFAST_ITEMS } from './data/breakfast.js';
+import { ROOM_CHECKLISTS } from './data/documents.js';
 import { HOTELS } from './data/hotels.js';
+import { documentAttackSchema, documentSourceSchema } from './document-source.js';
+import { buildDocumentAttacks, buildDocuments } from './documents.js';
 import { generateBreakfast } from './generators/breakfast.js';
 import { generateListings } from './generators/listings.js';
 import { generateLostItems } from './generators/lost-items.js';
@@ -80,11 +84,14 @@ export const datasetSchema = z
     breakfast: z.array(breakfastDaySchema),
     weather: z.array(weatherDaySchema),
     listings: z.array(hotelListingSchema),
+    documents: z.array(documentSourceSchema),
+    roomChecklists: z.array(roomChecklistSchema).length(3),
     /** Ground truth for the agents and their evals. */
     scenarios: z.object({
       overbooking: z.array(overbookingScenarioSchema),
       reviews: z.array(reviewLabelSchema).length(REVIEW_COUNT),
       listingAudit: z.array(listingAuditSchema),
+      documentAttacks: z.array(documentAttackSchema),
     }),
   })
   .superRefine((d, ctx) => {
@@ -144,10 +151,13 @@ export function generateDataset(options: GenerateOptions = {}): Dataset {
     breakfast: generateBreakfast(seed, anchorDate, HOTELS, stays.bookings, weather),
     weather,
     listings: listings.listings,
+    documents: buildDocuments(),
+    roomChecklists: ROOM_CHECKLISTS,
     scenarios: {
       overbooking: stays.overbooking,
       reviews: reviews.labels,
       listingAudit: listings.audits,
+      documentAttacks: buildDocumentAttacks(),
     },
   });
 }
