@@ -1,0 +1,18 @@
+# Journal des incréments
+
+Une ligne par incrément commité, la plus récente en bas :
+`- AAAA-MM-JJ · phase N, incrément K · résumé · <hash>`.
+
+## Phase 0 — Fondations + couche LLM multi-fournisseur
+- 2026-11-24 · phase 0, incrément 1 · monorepo pnpm + Turborepo, TS strict, ESLint, Prettier, Vitest ; décisions de la phase · `83a49d5`
+- 2026-11-24 · phase 0, incrément 2 · couche LLM multi-fournisseur : fallbacks, limiteur, enregistrement / rejeu, traçage · `60e01c9`
+- 2026-11-24 · phase 0, incrément 3 · Docker Compose, schéma Drizzle, seed des comptes de démo · `c865f42`
+- 2026-11-24 · phase 0, incrément 4 · API NestJS : JWT, rotation du refresh token, RBAC, limiteur sur /auth · `2b53a4c`
+- 2026-11-24 · phase 0, incrément 5 · client d'API typé et app web Next.js avec connexion · `4d659ba`
+- 2026-11-24 · phase 0, incrément 6 · CI GitHub Actions (format, lint, typecheck, tests, contrat d'API, build web) · `5be02ec`
+- 2026-11-24 · phase 0, corrections de revue · durcissement API, web et LLM, README bilingue, ROADMAP cochée · `ba5551f`…`da17233`, PR #1
+
+## Phase 1 — Données fictives
+- 2026-11-24 · phase 1, incrément 1 · paquet fixtures déterministe, marques et hôtels, seed à 5 comptes · `6781140`
+- 2026-11-24 · phase 1, hors plan · `E2E_SLOW_MO` pour regarder les e2e en mode visible · `10f883a`
+- 2026-11-25 · phase 1, incrément 2 · membres, chambres, réservations avec surbooking, disponibilités, objets trouvés · `414bbc1`

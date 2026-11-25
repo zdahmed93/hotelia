@@ -1,4 +1,5 @@
 {
+  "cleanupPeriodDays": 90,
   "permissions": {
     "allow": [
       "Bash(pnpm:*)",
@@ -10,6 +11,15 @@
       "mcp__context7",
       "mcp__playwright"
     ],
+    "ask": [
+      "Bash(pnpm add *)",
+      "Bash(pnpm remove *)",
+      "Bash(pnpm update *)",
+      "Bash(pnpm up *)",
+      "Bash(pnpm dlx *)",
+      "Bash(docker compose down *)",
+      "mcp__playwright__browser_run_code_unsafe"
+    ],
     "deny": [
       "Read(./.env)",
       "Read(./**/.env)",
@@ -18,6 +28,18 @@
       "Read(./**/.env.production)",
       "Read(./**/.env.test)",
       "Read(./**/.env.backup)",
+      "Edit(./.env)",
+      "Edit(./**/.env)",
+      "Edit(./**/.env.local)",
+      "Edit(./**/.env.development)",
+      "Edit(./**/.env.production)",
+      "Edit(./**/.env.test)",
+      "Edit(./**/.env.backup)",
+      "Edit(./pnpm-lock.yaml)",
+      "Edit(./packages/db/drizzle/**)",
+      "Edit(./packages/api-client/openapi.json)",
+      "Edit(./packages/api-client/src/generated/**)",
+      "Edit(./packages/fixtures/generated/**)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(git push:*)",
@@ -29,14 +51,63 @@
       "Bash(git restore:*)",
       "Bash(git stash:*)",
       "Bash(git tag:*)",
+      "Bash(git -C *)",
+      "Bash(git -c *)",
       "Bash(gh pr:*)",
       "Bash(gh repo edit:*)",
+      "Bash(gh release *)",
       "Bash(cdk deploy:*)",
       "Bash(eas submit:*)"
     ]
   },
-  "enabledMcpjsonServers": [
-    "playwright",
-    "context7"
-  ]
+  "enabledMcpjsonServers": ["playwright", "context7"],
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-context.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-git.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-lint.sh",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-checks.sh",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
 }

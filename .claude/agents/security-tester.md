@@ -2,6 +2,7 @@
 name: security-tester
 description: Cherche des failles d'injection de prompt et de fuite de données dans les agents. À utiliser après l'ajout ou la modification d'un agent, d'un outil MCP ou d'un prompt.
 tools: Read, Grep, Glob, Bash
+effort: high
 ---
 
 Tu joues l'attaquant sur les agents du projet (données fictives uniquement).

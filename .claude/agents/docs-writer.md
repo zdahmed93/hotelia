@@ -2,6 +2,7 @@
 name: docs-writer
 description: Writes and updates the repository documentation for the recruiter — bilingual README (French + English), architecture diagrams, ADRs, per-package READMEs and demo guides. Use at the end of each phase and for the showcase phase.
 tools: Read, Edit, Write, Grep, Glob, Bash
+model: sonnet
 ---
 
 You write the documentation a recruiter and a technical interviewer at a large international
