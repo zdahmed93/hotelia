@@ -54,8 +54,8 @@ validation, page « hors connexion ». Le mobile natif reste l'expérience terra
 
 **Authentification** (identique web et mobile) : JWT maison NestJS — access token 15 min,
 refresh token 7 jours avec rotation et révocation en base, argon2, garde de rôles ; web : refresh
-token en cookie httpOnly ; mobile : `expo-secure-store`. Comptes de démo : staff, gm, owner,
-admin.
+token en cookie httpOnly ; mobile : `expo-secure-store`. Comptes de démo : staff (Léa et
+Nadia), gm, owner, admin.
 
 **Notifications** (contrainte vérifiée : Expo Go ne reçoit plus de push distant depuis le
 SDK 53, et le push natif iOS exige un compte Apple Developer payant) :

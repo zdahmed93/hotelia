@@ -9,6 +9,7 @@ import { useMessages } from '@/i18n/messages';
 
 const DEMO_ACCOUNTS = [
   { email: 'lea@hotelia.example', role: 'staff' },
+  { email: 'nadia@hotelia.example', role: 'staff' },
   { email: 'marc@hotelia.example', role: 'gm' },
   { email: 'sophie@hotelia.example', role: 'owner' },
   { email: 'admin@hotelia.example', role: 'admin' },

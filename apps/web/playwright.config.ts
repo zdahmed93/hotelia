@@ -9,6 +9,10 @@ const rootEnv = path.resolve(process.cwd(), '../../.env');
 const env = existsSync(rootEnv) ? parseEnv(readFileSync(rootEnv, 'utf8')) : {};
 process.env.E2E_DEMO_PASSWORD ??= env.DEMO_PASSWORD ?? 'hotelia-demo';
 
+// Optional pause between browser actions, in ms, to watch a headed run:
+// E2E_SLOW_MO=500 pnpm e2e --headed
+const slowMo = Number(process.env.E2E_SLOW_MO ?? 0) || 0;
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: false,
@@ -17,6 +21,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:3000',
     trace: 'retain-on-failure',
+    launchOptions: { slowMo },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [

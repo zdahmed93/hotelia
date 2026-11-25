@@ -8,10 +8,11 @@ mobile native (React Native / Expo, iOS et Android) avec des agents IA pour les 
 directeurs et les propriétaires d'un grand groupe hôtelier.
 Six pôles : 1 Savoir et langues · 2 Clients et fidélité · 3 Opérations · 4 Pilotage et données ·
 5 Distribution agentique · 6 Socle IA.
-Fonctionnalités vues par les utilisateurs (scénarios) : @docs/FONCTIONNALITES.md
-Spécification produit : @docs/SPEC.md — Roadmap et critères d'acceptation : @docs/ROADMAP.md
-Architecture LLM multi-fournisseur : @docs/adr/0001-llm-multi-fournisseur.md
-Faisabilité gratuite, offres et limites vérifiées : @docs/GRATUITE.md
+Documents de référence, à lire quand la tâche le demande (ils ne sont pas chargés d'office) :
+`docs/FONCTIONNALITES.md` (scénarios), `docs/SPEC.md` (spécification), `docs/ROADMAP.md`
+(phases et critères d'acceptation), `docs/adr/0001-llm-multi-fournisseur.md` (LLM),
+`docs/GRATUITE.md` (offres gratuites et limites vérifiées). Suivi du travail en cours :
+`docs/phases/phase-NN.md` (plan validé de la phase, incréments cochés) et `docs/journal.md`.
 
 ## Conventions
 - **Langue** : code, identifiants, commentaires, messages de commit, noms de branches et
@@ -21,8 +22,10 @@ Faisabilité gratuite, offres et limites vérifiées : @docs/GRATUITE.md
 - **Repo GitHub privé** jusqu'à la phase 15 ; il sera rendu public une fois l'historique et le
   README propres. Ne jamais changer la visibilité du repo toi-même.
 - **Git : c'est le développeur qui commite, jamais toi.** Ne lance jamais `git add`, `commit`,
-  `push`, `merge`, `rebase`, `reset`, `checkout`, `switch`, `restore`, `stash`, ni `gh pr` (c'est
-  aussi bloqué dans `.claude/settings.json`). À chaque incrément stable, arrête-toi et propose :
+  `push`, `merge`, `rebase`, `reset`, `checkout`, `switch`, `restore`, `stash`, `tag`, ni `gh pr`,
+  sous aucune forme (`pnpm exec git …`, `git -C …`, `sh -c …`) : c'est bloqué par
+  `.claude/settings.json` et par le hook `.claude/hooks/guard-git.sh`. Lecture seule permise
+  (`git status`, `git diff`, `git log`). À chaque incrément stable, arrête-toi et propose :
   la liste des fichiers modifiés et un message de commit conventionnel en anglais
   (`feat(rag): add hybrid search`). Le développeur relit (`git diff`) et commite lui-même. Une
   branche et une PR par phase (`phase/02-procedures-assistant`), créées par le développeur : tu
@@ -214,8 +217,9 @@ clair sinon.
 - `docker compose up -d` — Postgres, Qdrant, Redis, Mailpit (Langfuse auto-hébergé :
   `--profile observability`, sinon Langfuse Cloud). Ollama n'est pas dans Docker : il tourne
   nativement sur le Mac (`ollama serve`, `OLLAMA_BASE_URL=http://localhost:11434`)
-- `pnpm db:migrate` / `pnpm db:seed` — appliquer les migrations Drizzle / créer les 4 comptes de
-  démo (mot de passe `DEMO_PASSWORD`) ; `pnpm db:generate` après un changement de
+- `pnpm db:migrate` / `pnpm db:seed` — appliquer les migrations Drizzle / créer les 12 hôtels
+  fictifs et les 5 comptes de démo (Léa et Nadia en `staff`, Marc, Sophie, admin ; mot de passe
+  `DEMO_PASSWORD`) ; `pnpm db:generate` après un changement de
   `packages/db/src/schema.ts` ; `pnpm db:studio` pour explorer la base. Port de Postgres :
   `HOTELIA_PG_PORT` (si un Postgres natif occupe déjà 5432)
 - `pnpm dev` — lancer API, worker, serveur MCP et web en dev
@@ -267,22 +271,39 @@ Un seul rôle : `LLM_AGENT=groq:openai/gpt-oss-120b pnpm dev`.
   `apps/mobile` plutôt que de bricoler.
 - Petits incréments, chacun avec un message de commit conventionnel proposé (`feat(llm): ...`),
   commité par le développeur. Une PR par phase, ouverte et fusionnée par le développeur.
-- Décisions d'architecture notables : un ADR court dans `docs/adr/`.
+- **Suivi de phase** : le plan validé est écrit dans `docs/phases/phase-NN.md` (incréments en
+  cases à cocher, critères d'acceptation). Quand le développeur annonce un commit : cocher
+  l'incrément dans ce fichier et ajouter une ligne à `docs/journal.md`
+  (`- AAAA-MM-JJ · phase N, incrément K · résumé · <hash>`).
+- **Hygiène du contexte** : après chaque incrément commité, le développeur fait `/clear` ; le hook
+  SessionStart réinjecte la branche, les fichiers non commités, la phase en cours et la fin du
+  journal. `/context` si la session s'allonge ; `/compact <consigne>` plutôt qu'une compaction
+  automatique en plein incrément.
+- **Hooks** (`.claude/hooks/`, déclarés dans `.claude/settings.json`) : formatage Prettier +
+  ESLint après chaque écriture de fichier ; typecheck + `vitest related` sur les fichiers
+  modifiés avant la fin d'une réponse (le hook Stop renvoie l'erreur : la corriger, ne jamais la
+  contourner) ; blocage des commandes git d'écriture. Les fichiers générés (`pnpm-lock.yaml`,
+  migrations `packages/db/drizzle/`, `packages/api-client` généré, `packages/fixtures/generated/`)
+  ne s'éditent jamais à la main : passer par leur commande.
+- Décisions d'architecture notables : un ADR court dans `docs/adr/` (skill `/write-adr`).
 
 ## Sous-agents (`.claude/agents/`)
 | Sous-agent | Quand l'utiliser | Modifie le code ? |
 |---|---|---|
 | `llm-platform-engineer` | tout ce qui touche `packages/llm` (fournisseurs, profils, bascule, quotas, cache, routage, enregistrement / rejeu) | oui |
 | `mobile-expo-specialist` | tout ce qui touche `apps/mobile` (écrans, Expo Go sur iPhone, push, caméra, audio, hors ligne, Metro) | oui |
-| `eval-designer` | évals d'un agent ou d'un prompt (commande `/eval`) | oui (`packages/evals`) |
-| `code-reviewer` | avant chaque commit important (commande `/review`) | non |
+| `eval-designer` | évals d'un agent ou d'un prompt (skill `/eval`) | oui (`packages/evals`) |
+| `code-reviewer` | avant chaque commit important (skill `/relecture`) | non |
 | `security-tester` | après un agent, un prompt, un outil MCP ou une entrée externe | non |
 | `ui-checker` | après un écran web, via Playwright (l'app doit tourner) | non |
 | `acceptance-verifier` | fin de chaque phase, avec son numéro | non |
 | `docs-writer` | README bilingue, ADR, schémas, fin de phase et phase 15 | oui (docs) |
 
-La commande `/phase N` enchaîne ces sous-agents dans le bon ordre. La commande `/preflight N`
-vérifie l'environnement et la cohérence du kit avant une phase, sans rien modifier.
+Skills (`.claude/skills/`) : `/phase N` enchaîne ces sous-agents dans le bon ordre (lancé par
+le développeur seulement) ; `/preflight N` vérifie l'environnement et la cohérence du kit avant
+une phase, sans rien modifier ; `/relecture` relit avant un commit (le nom évite de masquer
+`/review` intégré) ; `/eval <fonctionnalité>` ; `/write-adr <sujet>` rédige un ADR numéroté.
+Backlog de l'outillage : `docs/outillage-claude-code.md`.
 
 ## Serveurs MCP pour le développement (`.mcp.json`)
 - **Context7** : avant d'utiliser l'API d'une librairie (Expo, React Native, Next.js, NestJS,
@@ -294,3 +315,23 @@ vérifie l'environnement et la cohérence du kit avant une phase, sans rien modi
 ## Définition de « fini »
 lint + typecheck + tests + evals verts (sur le profil `free` au minimum), traces visibles dans
 Langfuse avec le bon tag fournisseur, README de la phase à jour, critères d'acceptation cochés.
+
+## Erreurs fréquentes
+- Postgres natif déjà sur 5432 : le Postgres de Docker écoute sur `HOTELIA_PG_PORT` (5433 sur le
+  Mac du développeur).
+- NestJS + esbuild : pas de métadonnées de décorateurs, donc `@Inject(...)` explicite ; jamais la
+  commande `tsx` pour lancer l'API.
+- Playwright : titres de tests uniques (deux comptes `staff`, Léa et Nadia : inclure le nom).
+- Regex Unicode : garder les échappements (`̀-ͯ`), jamais les caractères combinants
+  collés dans le source.
+- faker peut tirer des noms de vraies marques (Hilton, Hyatt) : passer par `randomName` et
+  `REAL_HOTEL_BRANDS` (`packages/fixtures/src/brand-guard.ts`).
+- `gemini-3.8-flash` : 20 requêtes/jour, réservé à la vision ; ne jamais le consommer en tests.
+- `/rewind` n'annule que les modifications faites par les outils d'édition de la session
+  principale : ni Bash (générateurs, `pnpm …`, formatage des hooks), ni les sous-agents.
+
+# Compact instructions
+Lors d'une compaction, garde : la phase et l'incrément en cours, les fichiers modifiés non
+commités, les décisions validées par le développeur, les commandes de vérification et leur dernier
+résultat, le message de commit proposé s'il n'est pas encore commité. Laisse de côté les sorties
+complètes de commandes et le contenu des fichiers déjà relus.

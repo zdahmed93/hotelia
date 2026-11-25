@@ -43,13 +43,19 @@ describe.skipIf(!reachable)('database schema, migrations and demo seed', () => {
     await expect(runMigrations(url)).resolves.toBeUndefined();
   });
 
-  it('seeds the 4 demo accounts with their roles', async () => {
+  it('seeds the 5 demo accounts with their roles', async () => {
     await seedDemoData(database.db, { password: DEMO_PASSWORD });
     const rows = await database.db.select().from(users);
     expect(rows.map((u) => [u.email, u.role]).sort()).toEqual(
       DEMO_ACCOUNTS.map((a) => [a.email, a.role]).sort(),
     );
-    expect(DEMO_ACCOUNTS.map((a) => a.role).sort()).toEqual(['admin', 'gm', 'owner', 'staff']);
+    expect(DEMO_ACCOUNTS.map((a) => a.role).sort()).toEqual([
+      'admin',
+      'gm',
+      'owner',
+      'staff',
+      'staff',
+    ]);
   });
 
   it('stores argon2 hashes that verify against the demo password only', async () => {
@@ -73,7 +79,7 @@ describe.skipIf(!reachable)('database schema, migrations and demo seed', () => {
       .select()
       .from(ownerHotels)
       .where(eq(ownerHotels.ownerId, byRole.owner?.id ?? ''));
-    expect(portfolio.length).toBe(2);
+    expect(portfolio.length).toBe(5);
   });
 
   it('seeding twice changes nothing (idempotent)', async () => {

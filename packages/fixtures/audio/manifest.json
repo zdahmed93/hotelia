@@ -1,0 +1,38 @@
+[
+  {
+    "id": "VR01",
+    "file": "audio/VR01.m4a",
+    "voice": "Flo (Français (France))",
+    "textSha256": "6618c4fbaf819039f765aaf807ac890543f2f09835b409260c14274ed0fa0dc4"
+  },
+  {
+    "id": "VR04",
+    "file": "audio/VR04.m4a",
+    "voice": "Flo (Français (France))",
+    "textSha256": "f889625cd1352488c8051fa38ff93c024508bc055e309bd12ed5c73e09570d21"
+  },
+  {
+    "id": "VR08",
+    "file": "audio/VR08.m4a",
+    "voice": "Flo (Français (France))",
+    "textSha256": "7bdf05c88a36196ad4b3da715fc3725a6b0a4b2dd2c2a6b308decd8f885d2f8a"
+  },
+  {
+    "id": "VR11",
+    "file": "audio/VR11.m4a",
+    "voice": "Flo (Anglais (R.-U.))",
+    "textSha256": "ca1ce71e6ac462774886c301d3a74f2ec49d8a0a7bbeb6b7cccf6f37a590da2e"
+  },
+  {
+    "id": "VR15",
+    "file": "audio/VR15.m4a",
+    "voice": "Flo (Espagnol (Espagne))",
+    "textSha256": "497c48c69bd125e4ce5cc7b245db5e55489c5cd919608f1a043d3d4ecbfa6955"
+  },
+  {
+    "id": "VR18",
+    "file": "audio/VR18.m4a",
+    "voice": "Joana",
+    "textSha256": "7cbd2dcd6a0ef307e12a8c45df389fe9747d686fb47e5eb0f1c0d0d20160ca47"
+  }
+]

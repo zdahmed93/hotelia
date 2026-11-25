@@ -11,7 +11,9 @@ import tseslint from 'typescript-eslint';
  * Architecture boundaries (CLAUDE.md, ADR 0001):
  * - provider SDKs only in packages/llm/src/providers/;
  * - Langfuse / OpenTelemetry only in packages/llm/src/tracing.ts;
- * - no LLM layer in the client apps (no provider key may ever reach web or mobile).
+ * - no LLM layer in the client apps (no provider key may ever reach web or mobile);
+ * - no fixtures generator in agents and servers: it carries the ground truth of the evals
+ *   (attack labels, expected answers). Only its light catalogue is allowed there.
  */
 const providerSdks = {
   group: [
@@ -46,10 +48,23 @@ const llmLayer = {
     'Client apps never call an LLM: every AI call goes through the API (@hotelia/api-client).',
 };
 
+/** Exactly the package root: `@hotelia/fixtures/catalog` stays allowed. */
+const fixturesGenerator = {
+  regex: '^@hotelia/fixtures$',
+  message:
+    'Agents and servers never import the fixtures generator: it holds the ground truth of the evals. Use @hotelia/fixtures/catalog or the generated data files (never generated/eval/).',
+};
+
+/** Dynamic `import('@hotelia/fixtures')`: the catalogue subpath stays allowed. */
+const fixturesGeneratorDynamic = {
+  selector: "ImportExpression[source.value='@hotelia/fixtures']",
+  message: fixturesGenerator.message,
+};
+
 /**
  * Static imports (no-restricted-imports) and dynamic `import('…')` (no-restricted-syntax) with
  * the same patterns, so a lazy import cannot slip past a boundary.
- * @param {...{ group: string[]; message: string }} patterns
+ * @param {...({ group: string[]; message: string } | { regex: string; message: string })} patterns
  */
 const restrict = (...patterns) => ['error', { patterns }];
 
@@ -123,6 +138,22 @@ export default defineConfig(
     rules: {
       'no-restricted-imports': restrict(providerSdks),
       'no-restricted-syntax': restrictDynamic(providerSdks),
+    },
+  },
+  {
+    files: [
+      'apps/api/src/**',
+      'apps/worker/src/**',
+      'apps/mcp-server/src/**',
+      'apps/third-party-agent/src/**',
+      'packages/agents/**',
+    ],
+    rules: {
+      'no-restricted-imports': restrict(providerSdks, tracingLibs, fixturesGenerator),
+      'no-restricted-syntax': [
+        ...restrictDynamic(providerSdks, tracingLibs),
+        fixturesGeneratorDynamic,
+      ],
     },
   },
   {
