@@ -25,6 +25,7 @@ import { distanceKm } from '../geo.js';
 import { GUEST_LANGUAGES, randomName } from '../names.js';
 import { createRng, type Rng } from '../random.js';
 import type { OverbookingScenario } from '../scenarios.js';
+import { byCodeUnit } from '../compare.js';
 
 /** Nights kept before day 0 and after it (the night of day 0 is offset 0). */
 export const PAST_NIGHTS = 30;
@@ -399,9 +400,9 @@ export function generateStays(
       .filter((d) => d.departure > date(-PAST_NIGHTS))
       .sort(
         (a, b) =>
-          a.arrival.localeCompare(b.arrival) ||
-          (a.roomNumber ?? '~').localeCompare(b.roomNumber ?? '~') ||
-          a.guest.lastName.localeCompare(b.guest.lastName),
+          byCodeUnit(a.arrival, b.arrival) ||
+          byCodeUnit(a.roomNumber ?? '~', b.roomNumber ?? '~') ||
+          byCodeUnit(a.guest.lastName, b.guest.lastName),
       );
     const prefix = `B${hotel.code.replaceAll('-', '')}`;
     const own = kept.map((d, i): Booking => ({

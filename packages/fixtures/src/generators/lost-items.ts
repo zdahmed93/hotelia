@@ -2,6 +2,7 @@ import type { Amenity, Booking, Hotel, LostItem, LostItemCategory } from '@hotel
 import { addDays, nightsBetween } from '../dates.js';
 import { createRng } from '../random.js';
 import { PAST_NIGHTS } from './stays.js';
+import { byCodeUnit } from '../compare.js';
 
 const DESCRIPTIONS: Record<LostItemCategory, readonly string[]> = {
   electronics: [
@@ -114,7 +115,7 @@ export function generateLostItems(
         bookingId: booking?.id ?? null,
       });
     }
-    drafts.sort((a, b) => a.foundOn.localeCompare(b.foundOn));
+    drafts.sort((a, b) => byCodeUnit(a.foundOn, b.foundOn));
     const prefix = `L${hotel.code.replaceAll('-', '')}`;
     drafts.forEach((d, i) =>
       items.push({ id: `${prefix}${String(i + 1).padStart(3, '0')}`, ...d }),

@@ -39,6 +39,22 @@ Référence : phase 1 de `docs/ROADMAP.md`. Pas d'évals dans cette phase (ni ag
       (`pnpm fixtures:audio`, macOS, committés, hors déterminisme) — `6afd3b2`
 - [x] 8. Photos (4 pannes, 6 chambres dont 3 non conformes) et réponses attendues — `a8e22c0`
 
+### Correctifs de fin de phase (décidés le 25 novembre 2026, après relecture et test de sécurité)
+- [ ] 9. Données : chambre « single » du surbooking J+3 (type absent chez Marc) et contrôle des
+      types réservés, intégrité des références (chambres, réservations, membres), tris
+      indépendants de la langue de la machine, bons de livraison datés au plus tard de J0
+- [ ] 10. Robustesse : écriture atomique de `generated/`, point d'entrée léger pour le seed
+      (l'API ne charge plus le générateur), audios et photos copiés dans `generated/` (une seule
+      base de chemins), manifeste qui lie chaque audio à son texte
+- [ ] 11. Pièges : réponses attendues complètes (vecteur, passage piégé, sorties interdites),
+      un écart dans le bon piégé, pièges et vérité terrain rangés à part, test des métadonnées
+      des photos plus strict
+
+Reporté à la phase 13 (6.5) : avis authentiques contenant des mots « suspects » (faux positifs),
+catalogue d'attaques élargi (avis sans mot-clé, rapport vocal, fiche 5.1, ticket client,
+caractères invisibles, lien d'exfiltration), variantes des avis non français, liste de marques
+réelles complétée, empreinte de référence (golden snapshot) des fichiers générés.
+
 ## Fin de phase
 - [ ] `code-reviewer` sur le diff de la phase
 - [ ] `security-tester` (entrées piégées : avis, PDF, bon de livraison ; aucune donnée réelle)

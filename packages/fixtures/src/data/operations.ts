@@ -304,7 +304,7 @@ export const PENDING_ORDERS: readonly {
   },
   {
     supplier: 'SUP03',
-    orderedDaysAgo: 3,
+    orderedDaysAgo: 4,
     lines: [
       { sku: 'P008', quantity: 6 },
       { sku: 'P009', quantity: 8 },
@@ -313,7 +313,7 @@ export const PENDING_ORDERS: readonly {
   },
   {
     supplier: 'SUP04',
-    orderedDaysAgo: 4,
+    orderedDaysAgo: 5,
     lines: [
       { sku: 'P012', quantity: 1 },
       { sku: 'P013', quantity: 2 },

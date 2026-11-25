@@ -108,6 +108,19 @@ export const datasetSchema = z
     }),
   })
   .superRefine((d, ctx) => {
+    const typesByHotel = new Map<string, Set<string>>();
+    for (const r of d.rooms) {
+      typesByHotel.set(r.hotel, (typesByHotel.get(r.hotel) ?? new Set()).add(r.type));
+    }
+    for (const [i, b] of d.bookings.entries()) {
+      if (!typesByHotel.get(b.hotel)?.has(b.roomType)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `room type ${b.roomType} is not sold by ${b.hotel}`,
+          path: ['bookings', i, 'roomType'],
+        });
+      }
+    }
     const brands = new Set(d.brands.map((b) => b.code));
     const codes = new Set<string>();
     for (const [i, hotel] of d.hotels.entries()) {

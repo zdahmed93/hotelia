@@ -3,6 +3,7 @@ import { OUT_OF_ORDER_TICKETS, TICKET_TEMPLATES } from '../data/operations.js';
 import { MARC_HOTEL } from '../data/story.js';
 import { addDays } from '../dates.js';
 import { createRng } from '../random.js';
+import { byCodeUnit } from '../compare.js';
 
 export const TICKET_COUNT = 40;
 /** Everyday tickets of Marc's hotel, on top of its out-of-order rooms. */
@@ -89,7 +90,7 @@ export function generateTickets(
   const tickets: Ticket[] = [];
   for (const hotel of hotels) {
     const own = [...(drafts.get(hotel.code) ?? [])].sort((a, b) =>
-      a.createdOn.localeCompare(b.createdOn),
+      byCodeUnit(a.createdOn, b.createdOn),
     );
     const prefix = `T${hotel.code.replaceAll('-', '')}`;
     own.forEach((d, i) => tickets.push({ id: `${prefix}${String(i + 1).padStart(3, '0')}`, ...d }));

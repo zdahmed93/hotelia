@@ -181,7 +181,8 @@ export const OVERBOOKING_PLAN: readonly {
       {
         tier: null,
         language: 'fr',
-        roomType: 'single',
+        // AUR-LYS-01 sells no single room: a solo traveller books a double.
+        roomType: 'double',
         nights: 1,
         adults: 1,
         children: 0,

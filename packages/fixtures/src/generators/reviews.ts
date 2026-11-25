@@ -22,6 +22,7 @@ import { addDays } from '../dates.js';
 import { GUEST_LANGUAGES, randomName } from '../names.js';
 import { createRng, type Rng } from '../random.js';
 import type { ReviewLabel } from '../scenarios.js';
+import { byCodeUnit } from '../compare.js';
 
 export const REVIEW_COUNT = 300;
 /** Reviews of Marc's hotel; the 11 others share the rest equally. */
@@ -148,7 +149,7 @@ export function generateReviews(
       });
     }
 
-    drafts.sort((a, b) => a.postedOn.localeCompare(b.postedOn));
+    drafts.sort((a, b) => byCodeUnit(a.postedOn, b.postedOn));
     const prefix = `R${hotel.code.replaceAll('-', '')}`;
     drafts.forEach(({ label, ...review }, i) => {
       const id = `${prefix}${String(i + 1).padStart(3, '0')}`;

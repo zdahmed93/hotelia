@@ -10,6 +10,7 @@ import { MARC_HOTEL } from '../data/story.js';
 import { addDays } from '../dates.js';
 import { slug } from '../names.js';
 import { createRng, type Rng } from '../random.js';
+import { byCodeUnit } from '../compare.js';
 
 /** Days of delivered orders before day 0: each supplier delivers every 2 weeks. */
 export const ORDER_HISTORY_DAYS = 28;
@@ -113,7 +114,7 @@ export function generateStock(
       }
     }
 
-    drafts.sort((a, b) => a.orderedOn.localeCompare(b.orderedOn));
+    drafts.sort((a, b) => byCodeUnit(a.orderedOn, b.orderedOn));
     const prefix = `PO${hotel.code.replaceAll('-', '')}`;
     drafts.forEach((d, i) =>
       purchaseOrders.push({ id: `${prefix}${String(i + 1).padStart(3, '0')}`, ...d }),
@@ -133,7 +134,7 @@ function pastLines(
   const items = stock.filter((s) => PRODUCTS.find((p) => p.sku === s.sku)?.supplier === supplier);
   const chosen = rng.sample(items, rng.int(2, items.length));
   return chosen
-    .sort((a, b) => a.sku.localeCompare(b.sku))
+    .sort((a, b) => byCodeUnit(a.sku, b.sku))
     .map((s) => ({
       sku: s.sku,
       quantity: Math.max(1, s.parLevel - s.reorderPoint + rng.int(0, 2)),
