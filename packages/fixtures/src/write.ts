@@ -49,6 +49,8 @@ export async function renderFiles(dataset: Dataset): Promise<GeneratedFile[]> {
     { path: 'breakfast-items.json', content: json(dataset.breakfastItems) },
     { path: 'breakfast.json', content: jsonLines(dataset.breakfast) },
     { path: 'weather.json', content: jsonLines(dataset.weather) },
+    { path: 'listings.json', content: jsonLines(dataset.listings) },
+    { path: 'scenarios/listing-audit.json', content: json(dataset.scenarios.listingAudit) },
     { path: 'scenarios/overbooking.json', content: json(dataset.scenarios.overbooking) },
     { path: 'scenarios/reviews.json', content: jsonLines(dataset.scenarios.reviews) },
   ];

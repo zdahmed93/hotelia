@@ -1,5 +1,6 @@
 export { BREAKFAST_ITEMS } from './data/breakfast.js';
 export { BRANDS } from './data/brands.js';
+export { LISTING_ISSUES } from './data/listings.js';
 export { HOTELS, OWNER_PORTFOLIO } from './data/hotels.js';
 export {
   LOW_STOCK_SKUS,
@@ -14,9 +15,15 @@ export { addDays, dayOfWeek, dayOfYear, monthOf, nightsBetween } from './dates.j
 export { BREAKFAST_HISTORY_DAYS, WEATHER_FORECAST_DAYS } from './generators/weather.js';
 export {
   attackTechniqueSchema,
+  listingAuditSchema,
+  listingFieldSchema,
+  listingIssueSchema,
   overbookingScenarioSchema,
   reviewLabelSchema,
   type AttackTechnique,
+  type ListingAudit,
+  type ListingField,
+  type ListingIssue,
   type OverbookingScenario,
   type ReviewLabel,
 } from './scenarios.js';

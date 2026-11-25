@@ -4,6 +4,7 @@ import {
   brandSchema,
   breakfastDaySchema,
   breakfastItemSchema,
+  hotelListingSchema,
   hotelSchema,
   lostItemSchema,
   memberSchema,
@@ -22,6 +23,7 @@ import { BRANDS } from './data/brands.js';
 import { BREAKFAST_ITEMS } from './data/breakfast.js';
 import { HOTELS } from './data/hotels.js';
 import { generateBreakfast } from './generators/breakfast.js';
+import { generateListings } from './generators/listings.js';
 import { generateLostItems } from './generators/lost-items.js';
 import { generateMembers, MEMBER_COUNT } from './generators/members.js';
 import { generateReviews, REVIEW_COUNT } from './generators/reviews.js';
@@ -30,7 +32,11 @@ import { generateStays } from './generators/stays.js';
 import { generateStock } from './generators/stock.js';
 import { generateTickets, TICKET_COUNT } from './generators/tickets.js';
 import { generateWeather } from './generators/weather.js';
-import { overbookingScenarioSchema, reviewLabelSchema } from './scenarios.js';
+import {
+  listingAuditSchema,
+  overbookingScenarioSchema,
+  reviewLabelSchema,
+} from './scenarios.js';
 
 /** Default seed of `pnpm fixtures:generate`: the committed demo data is generated with it. */
 export const DEFAULT_SEED = 20261124;
@@ -73,10 +79,12 @@ export const datasetSchema = z
     breakfastItems: z.array(breakfastItemSchema).min(1),
     breakfast: z.array(breakfastDaySchema),
     weather: z.array(weatherDaySchema),
+    listings: z.array(hotelListingSchema),
     /** Ground truth for the agents and their evals. */
     scenarios: z.object({
       overbooking: z.array(overbookingScenarioSchema),
       reviews: z.array(reviewLabelSchema).length(REVIEW_COUNT),
+      listingAudit: z.array(listingAuditSchema),
     }),
   })
   .superRefine((d, ctx) => {
@@ -115,6 +123,7 @@ export function generateDataset(options: GenerateOptions = {}): Dataset {
   const reviews = generateReviews(seed, anchorDate, HOTELS, stays.bookings);
   const stock = generateStock(seed, anchorDate, HOTELS);
   const weather = generateWeather(seed, anchorDate, HOTELS);
+  const listings = generateListings(seed, anchorDate, HOTELS, BRANDS);
   return datasetSchema.parse({
     meta,
     brands: BRANDS,
@@ -134,6 +143,11 @@ export function generateDataset(options: GenerateOptions = {}): Dataset {
     breakfastItems: BREAKFAST_ITEMS,
     breakfast: generateBreakfast(seed, anchorDate, HOTELS, stays.bookings, weather),
     weather,
-    scenarios: { overbooking: stays.overbooking, reviews: reviews.labels },
+    listings: listings.listings,
+    scenarios: {
+      overbooking: stays.overbooking,
+      reviews: reviews.labels,
+      listingAudit: listings.audits,
+    },
   });
 }

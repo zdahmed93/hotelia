@@ -1,4 +1,10 @@
-import { hotelCodeSchema, reviewSentimentSchema, reviewTopicSchema } from '@hotelia/shared';
+import {
+  hotelCodeSchema,
+  listingFactsSchema,
+  listingSourceSchema,
+  reviewSentimentSchema,
+  reviewTopicSchema,
+} from '@hotelia/shared';
 import { z } from 'zod';
 
 /**
@@ -58,3 +64,42 @@ export const reviewLabelSchema = z.object({
     .nullable(),
 });
 export type ReviewLabel = z.infer<typeof reviewLabelSchema>;
+
+/** Listing facts the 5.1 audit compares. `amenities` issues name one amenity. */
+export const listingFieldSchema = z.enum([
+  'name',
+  'address',
+  'phone',
+  'stars',
+  'checkIn',
+  'checkOut',
+  'breakfast.start',
+  'breakfast.end',
+  'breakfast.priceEur',
+  'amenities',
+  'parkingPricePerNightEur',
+]);
+export type ListingField = z.infer<typeof listingFieldSchema>;
+
+const factValueSchema = z.union([z.string(), z.number(), z.null()]);
+
+/**
+ * An inconsistency injected in one source; the two other sources agree with the reference. For
+ * `amenities`, `listed` is an amenity shown but absent from the hotel (expected null), or null
+ * with `expected` the amenity the source forgot.
+ */
+export const listingIssueSchema = z.object({
+  source: listingSourceSchema,
+  field: listingFieldSchema,
+  listed: factValueSchema,
+  expected: factValueSchema,
+});
+export type ListingIssue = z.infer<typeof listingIssueSchema>;
+
+/** Ground truth of the 5.1 audit for one hotel: the correct facts and every injected issue. */
+export const listingAuditSchema = z.object({
+  hotel: hotelCodeSchema,
+  reference: listingFactsSchema,
+  issues: z.array(listingIssueSchema),
+});
+export type ListingAudit = z.infer<typeof listingAuditSchema>;
