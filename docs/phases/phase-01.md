@@ -37,7 +37,7 @@ Référence : phase 1 de `docs/ROADMAP.md`. Pas d'évals dans cette phase (ni ag
 - [x] 7. 4 bons de livraison (SVG → PNG avec @resvg/resvg-js : 2 avec écarts, 1 avec instruction
       cachée), 20 rapports vocaux FR/EN/ES/PT avec actions attendues, ~6 audios
       (`pnpm fixtures:audio`, macOS, committés, hors déterminisme) — `6afd3b2`
-- [ ] 8. Photos (4 pannes, 6 chambres dont 3 non conformes) et réponses attendues
+- [x] 8. Photos (4 pannes, 6 chambres dont 3 non conformes) et réponses attendues — `a8e22c0`
 
 ## Fin de phase
 - [ ] `code-reviewer` sur le diff de la phase
