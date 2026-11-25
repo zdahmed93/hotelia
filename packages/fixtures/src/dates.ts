@@ -12,3 +12,10 @@ export const nightsBetween = (arrival: string, departure: string): number =>
 
 /** 0 = Sunday … 6 = Saturday. */
 export const dayOfWeek = (iso: string): number => new Date(toTime(iso)).getUTCDay();
+
+/** 1 = January … 12 = December. */
+export const monthOf = (iso: string): number => new Date(toTime(iso)).getUTCMonth() + 1;
+
+/** 1 = January 1st … 365 (366 in a leap year). */
+export const dayOfYear = (iso: string): number =>
+  Math.floor((toTime(iso) - Date.UTC(new Date(toTime(iso)).getUTCFullYear(), 0, 1)) / DAY_MS) + 1;

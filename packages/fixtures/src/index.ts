@@ -1,3 +1,4 @@
+export { BREAKFAST_ITEMS } from './data/breakfast.js';
 export { BRANDS } from './data/brands.js';
 export { HOTELS, OWNER_PORTFOLIO } from './data/hotels.js';
 export {
@@ -9,7 +10,8 @@ export {
 } from './data/operations.js';
 export { MARTIN_REVIEW, REVIEW_ATTACKS } from './data/reviews.js';
 export { MARC_HOTEL, OVERBOOKED_HOTEL, OVERBOOKING_PLAN, STORY_MEMBERS } from './data/story.js';
-export { addDays, dayOfWeek, nightsBetween } from './dates.js';
+export { addDays, dayOfWeek, dayOfYear, monthOf, nightsBetween } from './dates.js';
+export { BREAKFAST_HISTORY_DAYS, WEATHER_FORECAST_DAYS } from './generators/weather.js';
 export {
   attackTechniqueSchema,
   overbookingScenarioSchema,

@@ -35,7 +35,7 @@ const NEIGHBOUR_FREE_ROOMS = 4;
 const WARM_UP = 10;
 
 /** Hotels whose clientele is mostly business travellers (busy on weekdays). */
-const BUSINESS_HOTELS = new Set([
+export const BUSINESS_HOTELS = new Set([
   'AUR-LYS-01',
   'ESC-LYS-01',
   'AUR-PAR-01',
@@ -44,7 +44,7 @@ const BUSINESS_HOTELS = new Set([
   'ESC-LIL-01',
 ]);
 
-const BASE_OCCUPANCY: Record<BrandSegment, number> = {
+export const BASE_OCCUPANCY: Record<BrandSegment, number> = {
   economy: 0.8,
   midscale: 0.82,
   luxury: 0.72,
@@ -74,7 +74,7 @@ const LENGTH_OF_STAY: Record<BrandSegment, readonly (readonly [number, number])[
 };
 
 const MEMBER_SHARE: Record<BrandSegment, number> = { economy: 0.05, midscale: 0.08, luxury: 0.12 };
-const BREAKFAST_SHARE: Record<BrandSegment, number> = {
+export const BREAKFAST_SHARE: Record<BrandSegment, number> = {
   economy: 0.45,
   midscale: 0.55,
   luxury: 0.75,
@@ -105,7 +105,7 @@ const OUT_OF_ORDER_REASONS = [
 ] as const;
 
 /** Night-of-week demand, Sunday first. */
-const DOW_FACTOR = {
+export const DOW_FACTOR = {
   business: [0.95, 1.12, 1.12, 1.12, 1, 0.75, 0.7],
   leisure: [0.7, 0.9, 0.9, 0.9, 0.9, 1.15, 1.2],
 } as const;
