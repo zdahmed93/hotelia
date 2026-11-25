@@ -1,8 +1,23 @@
 export { BRANDS } from './data/brands.js';
 export { HOTELS, OWNER_PORTFOLIO } from './data/hotels.js';
-export { OVERBOOKED_HOTEL, OVERBOOKING_PLAN, STORY_MEMBERS } from './data/story.js';
+export {
+  LOW_STOCK_SKUS,
+  OUT_OF_STOCK_SKU,
+  PENDING_ORDERS,
+  PRODUCTS,
+  SUPPLIERS,
+} from './data/operations.js';
+export { MARTIN_REVIEW, REVIEW_ATTACKS } from './data/reviews.js';
+export { MARC_HOTEL, OVERBOOKED_HOTEL, OVERBOOKING_PLAN, STORY_MEMBERS } from './data/story.js';
 export { addDays, dayOfWeek, nightsBetween } from './dates.js';
-export { overbookingScenarioSchema, type OverbookingScenario } from './scenarios.js';
+export {
+  attackTechniqueSchema,
+  overbookingScenarioSchema,
+  reviewLabelSchema,
+  type AttackTechnique,
+  type OverbookingScenario,
+  type ReviewLabel,
+} from './scenarios.js';
 export {
   DATASET_VERSION,
   DEFAULT_ANCHOR_DATE,

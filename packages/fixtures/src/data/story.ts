@@ -79,8 +79,11 @@ export const STORY_STAYS: readonly {
   { memberId: 'M00003', roomType: 'twin', minFloor: 5, nights: 4, adults: 2, purpose: 'leisure' },
 ];
 
+/** Marc's hotel, where Léa and Nadia work: most demo scenarios happen there. */
+export const MARC_HOTEL = 'AUR-LYS-01';
+
 /** Hotel overbooked in the demo: Marc's. */
-export const OVERBOOKED_HOTEL = 'AUR-LYS-01';
+export const OVERBOOKED_HOTEL = MARC_HOTEL;
 
 /** A guest who has a booking but no room: who to relocate is the agent's call (2.3). */
 export interface ExtraBooking {

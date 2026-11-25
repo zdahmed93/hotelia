@@ -5,17 +5,26 @@ import {
   hotelSchema,
   lostItemSchema,
   memberSchema,
+  productSchema,
+  purchaseOrderSchema,
+  reviewSchema,
   roomSchema,
   roomStatusSchema,
+  stockItemSchema,
+  supplierSchema,
+  ticketSchema,
 } from '@hotelia/shared';
 import { z } from 'zod';
 import { BRANDS } from './data/brands.js';
 import { HOTELS } from './data/hotels.js';
 import { generateLostItems } from './generators/lost-items.js';
 import { generateMembers, MEMBER_COUNT } from './generators/members.js';
+import { generateReviews, REVIEW_COUNT } from './generators/reviews.js';
 import { generateRooms } from './generators/rooms.js';
 import { generateStays } from './generators/stays.js';
-import { overbookingScenarioSchema } from './scenarios.js';
+import { generateStock } from './generators/stock.js';
+import { generateTickets, TICKET_COUNT } from './generators/tickets.js';
+import { overbookingScenarioSchema, reviewLabelSchema } from './scenarios.js';
 
 /** Default seed of `pnpm fixtures:generate`: the committed demo data is generated with it. */
 export const DEFAULT_SEED = 20261124;
@@ -49,9 +58,16 @@ export const datasetSchema = z
     bookings: z.array(bookingSchema),
     availability: z.array(availabilitySchema),
     lostItems: z.array(lostItemSchema),
+    reviews: z.array(reviewSchema).length(REVIEW_COUNT),
+    tickets: z.array(ticketSchema).length(TICKET_COUNT),
+    suppliers: z.array(supplierSchema).min(1),
+    products: z.array(productSchema).min(1),
+    stock: z.array(stockItemSchema),
+    purchaseOrders: z.array(purchaseOrderSchema),
     /** Ground truth for the agents and their evals. */
     scenarios: z.object({
       overbooking: z.array(overbookingScenarioSchema),
+      reviews: z.array(reviewLabelSchema).length(REVIEW_COUNT),
     }),
   })
   .superRefine((d, ctx) => {
@@ -87,6 +103,8 @@ export function generateDataset(options: GenerateOptions = {}): Dataset {
   const members = generateMembers(seed, anchorDate, HOTELS);
   const rooms = generateRooms(seed, HOTELS);
   const stays = generateStays(seed, anchorDate, HOTELS, rooms, members);
+  const reviews = generateReviews(seed, anchorDate, HOTELS, stays.bookings);
+  const stock = generateStock(seed, anchorDate, HOTELS);
   return datasetSchema.parse({
     meta,
     brands: BRANDS,
@@ -97,6 +115,12 @@ export function generateDataset(options: GenerateOptions = {}): Dataset {
     bookings: stays.bookings,
     availability: stays.availability,
     lostItems: generateLostItems(seed, anchorDate, HOTELS, stays.bookings),
-    scenarios: { overbooking: stays.overbooking },
+    reviews: reviews.reviews,
+    tickets: generateTickets(seed, anchorDate, HOTELS, rooms, stays.roomStatuses),
+    suppliers: stock.suppliers,
+    products: stock.products,
+    stock: stock.stock,
+    purchaseOrders: stock.purchaseOrders,
+    scenarios: { overbooking: stays.overbooking, reviews: reviews.labels },
   });
 }
