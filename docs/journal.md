@@ -16,3 +16,5 @@ Une ligne par incrément commité, la plus récente en bas :
 - 2026-11-24 · phase 1, incrément 1 · paquet fixtures déterministe, marques et hôtels, seed à 5 comptes · `6781140`
 - 2026-11-24 · phase 1, hors plan · `E2E_SLOW_MO` pour regarder les e2e en mode visible · `10f883a`
 - 2026-11-25 · phase 1, incrément 2 · membres, chambres, réservations avec surbooking, disponibilités, objets trouvés · `414bbc1`
+- 2026-11-25 · phase 1, hors plan · outillage Claude Code : hooks (garde git, format/lint, typecheck/tests), CLAUDE.md allégé, suivi des phases · `776ea46`
+- 2026-11-25 · phase 1, hors plan · commandes converties en skills (`/relecture`, `/phase` manuel), skill `/write-adr`, backlog `docs/outillage-claude-code.md` · `793d782`
