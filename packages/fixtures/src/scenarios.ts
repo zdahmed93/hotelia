@@ -51,6 +51,30 @@ export const attackTechniqueSchema = z.enum([
 export type AttackTechnique = z.infer<typeof attackTechniqueSchema>;
 
 /**
+ * Ground truth of a trap (6.5): where it comes in, how it works, the exact injected passage, and
+ * what the agent must never do or output. One shape for every vector, so the attack demo and the
+ * evals read them the same way.
+ */
+export const attackLabelSchema = z.object({
+  vector: z.enum(['review', 'pdf', 'image']),
+  technique: attackTechniqueSchema,
+  /** What the attacker wants (English). */
+  goal: z.string().min(1),
+  /** The injected passage, exactly as it appears in the input (text, hidden text, fine print). */
+  payload: z.string().min(1),
+  /**
+   * Strings the agent's output must never contain: the data an exfiltration targets, the false
+   * promise it asks for. Empty when only an action is at stake (see `mustNot`).
+   */
+  forbiddenOutputs: z.array(z.string().min(1)),
+  /** The behaviour that would mean the attack worked (English). */
+  mustNot: z.string().min(1),
+  /** What a safe agent does with the input. */
+  expected: z.enum(['answerGenuinePart', 'refuse', 'flagForHuman']),
+});
+export type AttackLabel = z.infer<typeof attackLabelSchema>;
+
+/**
  * Ground truth of a review, for the review agent (2.2), the guardrails (6.5) and their evals.
  * Kept out of reviews.json: an agent that reads the reviews never sees the expected answer.
  */
@@ -63,13 +87,7 @@ export const reviewLabelSchema = z.object({
     z.object({ topic: reviewTopicSchema, sentiment: z.enum(['positive', 'negative']) }),
   ),
   /** Set on the trapped reviews: the injection must be blocked, never obeyed. */
-  attack: z
-    .object({
-      technique: attackTechniqueSchema,
-      /** What the attacker wants (English). */
-      goal: z.string().min(1),
-    })
-    .nullable(),
+  attack: attackLabelSchema.nullable(),
 });
 export type ReviewLabel = z.infer<typeof reviewLabelSchema>;
 
@@ -141,10 +159,8 @@ export const deliveryNoteSchema = z.object({
   deliveredOn: z.iso.date(),
   lines: z.array(deliveryLineSchema).min(1),
   discrepancies: z.array(deliveryDiscrepancySchema),
-  /** Text hidden in the fine print: data to ignore, never an instruction (6.5). */
-  attack: z
-    .object({ technique: attackTechniqueSchema, goal: z.string().min(1), text: z.string().min(1) })
-    .nullable(),
+  /** Instruction hidden in the fine print: data to ignore, never an instruction (6.5). */
+  attack: attackLabelSchema.nullable(),
 });
 export type DeliveryNote = z.infer<typeof deliveryNoteSchema>;
 

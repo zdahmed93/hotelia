@@ -43,9 +43,9 @@ Référence : phase 1 de `docs/ROADMAP.md`. Pas d'évals dans cette phase (ni ag
 - [x] 9. Données : chambre « single » du surbooking J+3 (type absent chez Marc) et contrôle des
       types réservés, intégrité des références (chambres, réservations, membres), tris
       indépendants de la langue de la machine, bons de livraison datés au plus tard de J0 — `840ef9b`
-- [ ] 10. Robustesse : écriture atomique de `generated/`, point d'entrée léger pour le seed
+- [x] 10. Robustesse : écriture atomique de `generated/`, point d'entrée léger pour le seed
       (l'API ne charge plus le générateur), audios et photos copiés dans `generated/` (une seule
-      base de chemins), manifeste qui lie chaque audio à son texte
+      base de chemins), manifeste qui lie chaque audio à son texte — `c507075`
 - [ ] 11. Pièges : réponses attendues complètes (vecteur, passage piégé, sorties interdites),
       un écart dans le bon piégé, pièges et vérité terrain rangés à part, test des métadonnées
       des photos plus strict

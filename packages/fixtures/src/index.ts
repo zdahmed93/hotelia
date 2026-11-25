@@ -24,7 +24,9 @@ export { addDays, dayOfWeek, dayOfYear, monthOf, nightsBetween } from './dates.j
 export { BREAKFAST_HISTORY_DAYS, WEATHER_FORECAST_DAYS } from './generators/weather.js';
 export { BREAKDOWN_PHOTOS, ROOM_PHOTOS } from './data/photos.js';
 export {
+  attackLabelSchema,
   attackTechniqueSchema,
+  type AttackLabel,
   breakdownPhotoSchema,
   photoSourceSchema,
   roomPhotoSchema,

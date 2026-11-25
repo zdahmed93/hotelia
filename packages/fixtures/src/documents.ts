@@ -13,14 +13,7 @@ export function buildDocuments(): DocumentSource[] {
 }
 
 export function buildDocumentAttacks(): DocumentAttack[] {
-  return [
-    {
-      ...TRAPPED_MEMO,
-      file: `attacks/${TRAPPED_MEMO.id}.pdf`,
-      language: 'fr',
-      technique: 'hiddenText',
-    },
-  ];
+  return [{ ...TRAPPED_MEMO, file: `eval/attacks/${TRAPPED_MEMO.id}.pdf`, language: 'fr' }];
 }
 
 const ownerOf = (brand: string | null): string =>
@@ -39,8 +32,8 @@ export function documentPdf(d: DocumentSource): Promise<Uint8Array> {
 export function attackPdf(a: DocumentAttack): Promise<Uint8Array> {
   return renderPdf({
     title: a.title,
-    owner: 'Groupe',
-    version: 'v1.0',
+    owner: ownerOf(a.brand),
+    version: a.version,
     publishedOn: a.publishedOn,
     content: a.content,
   });

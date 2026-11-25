@@ -56,14 +56,14 @@ export async function renderFiles(dataset: Dataset): Promise<GeneratedFile[]> {
     { path: 'breakfast.json', content: jsonLines(dataset.breakfast) },
     { path: 'weather.json', content: jsonLines(dataset.weather) },
     { path: 'listings.json', content: jsonLines(dataset.listings) },
-    { path: 'scenarios/listing-audit.json', content: json(dataset.scenarios.listingAudit) },
+    { path: 'eval/scenarios/listing-audit.json', content: json(dataset.scenarios.listingAudit) },
     { path: 'documents.json', content: json(dataset.documents.map(({ content: _, ...d }) => d)) },
     { path: 'room-checklists.json', content: json(dataset.roomChecklists) },
     ...(await Promise.all(
       dataset.documents.map(async (d) => ({ path: d.file, content: await documentPdf(d) })),
     )),
     {
-      path: 'scenarios/document-attacks.json',
+      path: 'eval/scenarios/document-attacks.json',
       content: json(dataset.scenarios.documentAttacks.map(({ content: _, ...a }) => a)),
     },
     ...(await Promise.all(
@@ -72,15 +72,15 @@ export async function renderFiles(dataset: Dataset): Promise<GeneratedFile[]> {
         content: await attackPdf(a),
       })),
     )),
-    { path: 'scenarios/delivery-notes.json', content: json(dataset.scenarios.deliveryNotes) },
+    { path: 'eval/scenarios/delivery-notes.json', content: json(dataset.scenarios.deliveryNotes) },
     ...dataset.scenarios.deliveryNotes.map((n) => ({
       path: n.file,
       content: deliveryNotePng(n, dataset),
     })),
-    { path: 'scenarios/photos.json', content: json(dataset.scenarios.photos) },
-    { path: 'scenarios/voice-reports.json', content: json(dataset.scenarios.voiceReports) },
-    { path: 'scenarios/overbooking.json', content: json(dataset.scenarios.overbooking) },
-    { path: 'scenarios/reviews.json', content: jsonLines(dataset.scenarios.reviews) },
+    { path: 'eval/scenarios/photos.json', content: json(dataset.scenarios.photos) },
+    { path: 'eval/scenarios/voice-reports.json', content: json(dataset.scenarios.voiceReports) },
+    { path: 'eval/scenarios/overbooking.json', content: json(dataset.scenarios.overbooking) },
+    { path: 'eval/scenarios/reviews.json', content: jsonLines(dataset.scenarios.reviews) },
     ...(await committedAssets(dataset)),
   ];
 }

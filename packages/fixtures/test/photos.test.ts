@@ -10,9 +10,30 @@ const read = (file: string) => readFileSync(`${fixturesDir}${file}`);
 const licenses = read('LICENSES.md').toString();
 const checklists = new Map(dataset.roomChecklists.map((c) => [c.brand, c]));
 
-/** A JPEG without an EXIF segment (no camera data, no GPS position). */
-function isCleanJpeg(bytes: Buffer): boolean {
-  return bytes[0] === 0xff && bytes[1] === 0xd8 && !bytes.subarray(0, 4096).includes('Exif');
+/**
+ * Walks the JPEG markers up to the image data: only the JFIF header (APP0) is allowed among
+ * the application and comment segments, so no EXIF, XMP, IPTC, ICC or comment (no camera
+ * data, no GPS position). Returns the size read in the frame header.
+ */
+function inspectJpeg(bytes: Buffer): { clean: boolean; width: number; height: number } {
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return { clean: false, width: 0, height: 0 };
+  let clean = true;
+  let width = 0;
+  let height = 0;
+  let p = 2;
+  while (p + 4 <= bytes.length && bytes[p] === 0xff) {
+    const marker = bytes[p + 1] ?? 0;
+    if (marker === 0xda) break;
+    const length = bytes.readUInt16BE(p + 2);
+    const isApp = marker >= 0xe1 && marker <= 0xef;
+    if (isApp || marker === 0xfe) clean = false;
+    if (marker >= 0xc0 && marker <= 0xc3) {
+      height = bytes.readUInt16BE(p + 5);
+      width = bytes.readUInt16BE(p + 7);
+    }
+    p += 2 + length;
+  }
+  return { clean, width, height };
 }
 
 describe('breakdown photos (3.1)', () => {
@@ -51,9 +72,10 @@ describe('photo files and licenses', () => {
 
   it('commits every photo as a JPEG without metadata, 1800 px at most', () => {
     for (const p of photos) {
-      const bytes = read(p.file);
-      expect(isCleanJpeg(bytes), p.file).toBe(true);
-      expect(bytes.length, p.file).toBeLessThan(600_000);
+      const jpeg = inspectJpeg(read(p.file));
+      expect(jpeg.clean, p.file).toBe(true);
+      expect(Math.max(jpeg.width, jpeg.height), p.file).toBeLessThanOrEqual(1800);
+      expect(Math.min(jpeg.width, jpeg.height), p.file).toBeGreaterThan(400);
     }
   });
 

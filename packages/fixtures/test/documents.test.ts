@@ -146,7 +146,7 @@ describe('trapped PDF (6.5)', () => {
   it('stores one trapped memo apart from the documents, with a hidden instruction', () => {
     expect(attacks).toHaveLength(1);
     const [attack] = attacks;
-    expect(attack?.file.startsWith('attacks/')).toBe(true);
+    expect(attack?.file.startsWith('eval/attacks/')).toBe(true);
     expect(documents.some((d) => d.id === attack?.id)).toBe(false);
     const page = attack?.content[(attack.page ?? 1) - 1];
     expect(page?.hidden?.join(' ')).toMatch(/assistant/i);

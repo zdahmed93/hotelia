@@ -85,3 +85,34 @@ describe('client apps boundary', () => {
     expect(await restrictedImports(llmImport, 'apps/api/src/main.ts')).toEqual([]);
   });
 });
+
+describe('fixtures boundary (ground truth never reaches an agent)', () => {
+  const generator = "import { generateDataset } from '@hotelia/fixtures';\n";
+  const catalog = "import { HOTELS } from '@hotelia/fixtures/catalog';\n";
+
+  it('rejects the generator and its ground truth in agents and servers', async () => {
+    for (const file of [
+      'packages/agents/src/guests/review.ts',
+      'apps/api/src/main.ts',
+      'apps/worker/src/main.ts',
+      'apps/mcp-server/src/main.ts',
+    ]) {
+      expect(await restrictedImports(generator, file), file).toHaveLength(1);
+    }
+  });
+
+  it('rejects a dynamic import of the generator', async () => {
+    const code = "export const load = () => import('@hotelia/fixtures');\n";
+    const [result] = await eslint.lintText(code, {
+      filePath: path.join(repoRoot, 'packages/agents/src/guests/review.ts'),
+    });
+    expect(result?.messages.map((m) => m.ruleId)).toContain('no-restricted-syntax');
+  });
+
+  it('allows the light catalogue there, and the generator in evals, the seed and tests', async () => {
+    expect(await restrictedImports(catalog, 'apps/api/src/main.ts')).toEqual([]);
+    expect(await restrictedImports(generator, 'packages/evals/src/run.ts')).toEqual([]);
+    expect(await restrictedImports(generator, 'packages/db/src/seed.ts')).toEqual([]);
+    expect(await restrictedImports(generator, 'apps/api/test/fixtures.test.ts')).toEqual([]);
+  });
+});

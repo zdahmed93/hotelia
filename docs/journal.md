@@ -25,3 +25,4 @@ Une ligne par incrément commité, la plus récente en bas :
 - 2026-11-25 · phase 1, incrément 7 · 4 bons de livraison en PNG (2 avec écarts, 1 piégé), 20 rapports vocaux FR/EN/ES/PT avec actions attendues, 6 audios macOS committés · `6afd3b2`
 - 2026-11-25 · phase 1, incrément 8 · 4 photos de pannes et 6 photos de chambres (Pexels, sans métadonnées) avec réponses attendues, LICENSES.md · `a8e22c0`
 - 2026-11-25 · phase 1, incrément 9 · surbooking J+3 cohérent (plus de single chez Marc), contrôle des types réservés, tests d'intégrité, tris indépendants de la langue, bons datés de J0 · `840ef9b`
+- 2026-11-25 · phase 1, incrément 10 · écriture atomique de generated/, point d'entrée léger @hotelia/fixtures/catalog pour le seed, audios et photos copiés dans generated/, manifeste des audios · `c507075`

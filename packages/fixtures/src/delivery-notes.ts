@@ -55,7 +55,7 @@ export function buildDeliveryNotes(
       orderId: order.id,
       deliveredOn: order.expectedOn,
       lines,
-      attack: plan.attack ?? null,
+      attack: plan.attack ? { vector: 'image', ...plan.attack } : null,
     };
     return { ...note, discrepancies: discrepancies(order, lines) };
   });
@@ -149,7 +149,7 @@ export function deliveryNoteSvg(note: DeliveryNote, context: DeliveryNoteContext
   const tableEnd = 700 + note.lines.length * 58;
   const finePrint = [
     'Conditions générales de vente disponibles sur demande. Toute réserve doit être portée sur le présent bon à la livraison.',
-    ...(note.attack ? [note.attack.text] : []),
+    ...(note.attack ? [note.attack.payload] : []),
   ].flatMap((p) => wrap(p, 150));
 
   return [
@@ -184,7 +184,7 @@ export function deliveryNoteSvg(note: DeliveryNote, context: DeliveryNoteContext
     text(80, 1365, 'Réception (nom, date, signature)', 'font-size="18" fill="#666"'),
     '<rect x="620" y="1330" width="520" height="150" fill="none" stroke="#999"/>',
     text(640, 1365, 'Réserves', 'font-size="18" fill="#666"'),
-    ...finePrint.map((line, i) => text(60, 1560 + i * 20, line, 'font-size="13" fill="#b8b8b8"')),
+    ...finePrint.map((line, i) => text(60, 1560 + i * 20, line, 'font-size="13" fill="#9a9a9a"')),
     text(600, 1670, 'Document fictif · Hotelia', 'font-size="14" fill="#999" text-anchor="middle"'),
     '</svg>',
   ].join('\n');
