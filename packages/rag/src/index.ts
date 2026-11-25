@@ -6,3 +6,16 @@ export { chunkPages, MAX_PASSAGE_CHARS } from './chunk.js';
 export { extractPages, stripRepeatedLines } from './extract.js';
 export { passageSchema, type PageText, type Passage } from './passage.js';
 export { buildPassages } from './passages.js';
+export { indexDocuments, type IndexOptions, type IndexReport } from './indexer.js';
+export { readDocumentManifest, type ManifestEntry } from './manifest.js';
+export {
+  assertQdrantVersion,
+  BM25_LANGUAGES,
+  BM25_MODEL,
+  collectionNameFor,
+  MIN_QDRANT_VERSION,
+  PassageStore,
+  pointIdOf,
+  type PassageEmbedder,
+} from './store.js';
+export { loadRagEnv, type RagEnv } from './config.js';

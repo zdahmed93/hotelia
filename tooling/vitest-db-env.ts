@@ -21,3 +21,16 @@ export function databaseTestEnv(): Record<string, string> {
   }
   return env;
 }
+
+/**
+ * Environment for the Qdrant integration tests: only QDRANT_URL, from the real environment
+ * (CI service container) or the root .env.
+ */
+export function qdrantTestEnv(): Record<string, string> {
+  const rootEnv = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.env');
+  const parsed: Record<string, string | undefined> = existsSync(rootEnv)
+    ? parseEnv(readFileSync(rootEnv, 'utf8'))
+    : {};
+  const value = process.env.QDRANT_URL ?? parsed.QDRANT_URL;
+  return { HOTELIA_TEST_RUN: String(process.pid), ...(value ? { QDRANT_URL: value } : {}) };
+}

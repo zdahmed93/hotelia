@@ -22,6 +22,7 @@
     "db:studio": "pnpm --filter @hotelia/db db:studio",
     "fixtures:generate": "pnpm --filter @hotelia/fixtures fixtures:generate",
     "fixtures:audio": "pnpm --filter @hotelia/fixtures fixtures:audio",
+    "rag:reindex": "pnpm --filter @hotelia/rag rag:reindex",
     "api:generate": "pnpm --filter @hotelia/api openapi:export && pnpm --filter @hotelia/api-client generate",
     "e2e": "pnpm --filter @hotelia/web e2e"
   },
