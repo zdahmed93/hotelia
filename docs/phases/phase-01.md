@@ -46,9 +46,9 @@ Référence : phase 1 de `docs/ROADMAP.md`. Pas d'évals dans cette phase (ni ag
 - [x] 10. Robustesse : écriture atomique de `generated/`, point d'entrée léger pour le seed
       (l'API ne charge plus le générateur), audios et photos copiés dans `generated/` (une seule
       base de chemins), manifeste qui lie chaque audio à son texte — `c507075`
-- [ ] 11. Pièges : réponses attendues complètes (vecteur, passage piégé, sorties interdites),
+- [x] 11. Pièges : réponses attendues complètes (vecteur, passage piégé, sorties interdites),
       un écart dans le bon piégé, pièges et vérité terrain rangés à part, test des métadonnées
-      des photos plus strict
+      des photos plus strict — `2d8a5a7`
 
 Reporté à la phase 13 (6.5) : avis authentiques contenant des mots « suspects » (faux positifs),
 catalogue d'attaques élargi (avis sans mot-clé, rapport vocal, fiche 5.1, ticket client,
@@ -56,11 +56,11 @@ caractères invisibles, lien d'exfiltration), variantes des avis non français, 
 réelles complétée, empreinte de référence (golden snapshot) des fichiers générés.
 
 ## Fin de phase
-- [ ] `code-reviewer` sur le diff de la phase
-- [ ] `security-tester` (entrées piégées : avis, PDF, bon de livraison ; aucune donnée réelle)
-- [ ] `acceptance-verifier` phase 1 (lui préciser : évals et Langfuse non applicables)
-- [ ] ROADMAP cochée, README mis à jour par `docs-writer` (5 comptes, fixtures)
-- [ ] Titre et description de la PR proposés
+- [x] `code-reviewer` sur le diff de la phase (1 bloquant, 8 à corriger : incréments 9 à 11)
+- [x] `security-tester` (entrées piégées : avis, PDF, bon de livraison ; aucune donnée réelle) : rien de critique, 4 points moyens traités à l'incrément 11
+- [x] `acceptance-verifier` phase 1 (lui préciser : évals et Langfuse non applicables) : tous les critères passent
+- [x] ROADMAP cochée, README mis à jour par `docs-writer` (5 comptes, fixtures) ; capture de connexion à refaire (4 comptes, signalée dans les README)
+- [x] Titre et description de la PR proposés
 
 ## Critères d'acceptation
 - `pnpm fixtures:generate` recrée tout de façon déterministe (deux générations → sha256

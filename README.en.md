@@ -49,20 +49,21 @@ reports. Hotelia targets these tasks with three principles:
 Scenarios (French): [`docs/FONCTIONNALITES.md`](docs/FONCTIONNALITES.md) ·
 specification (French): [`docs/SPEC.md`](docs/SPEC.md).
 
-### The 4 users (demo accounts)
+### The 5 users (demo accounts)
 
 | Persona | Role | What they do |
 |---|---|---|
-| Léa, receptionist | `staff` | asks questions, welcomes guests, reports issues |
-| Marc, hotel general manager | `gm` | receives the AI proposals and approves them |
-| Sophie, owner of several hotels | `owner` | follows results, read-only |
+| Léa, receptionist (hotel AUR-LYS-01) | `staff` | asks questions, welcomes guests, reports issues |
+| Nadia, receptionist (hotel AUR-LYS-01) | `staff` | same; second `staff` account |
+| Marc, hotel general manager (hotel AUR-LYS-01) | `gm` | receives the AI proposals and approves them |
+| Sophie, owner of several hotels (portfolio of 5 hotels) | `owner` | follows results, read-only |
 | Admin | `admin` | manages AI models and security |
 
 ## Project status
 
-**Phase 0 done: foundations and multi-provider LLM layer.** The business features of pillars 1
-to 5 are **planned**: see [`docs/ROADMAP.md`](docs/ROADMAP.md) (French; phase 1: fictional
-data, phase 2: procedures assistant, phase 3: reviews and approval queue, phase 4: MCP server
+**Phases 0 and 1 done: foundations, multi-provider LLM layer and fictional data.** The business features of pillars 1
+to 5 are **planned**: see [`docs/ROADMAP.md`](docs/ROADMAP.md) (French; phase 2: procedures
+assistant, phase 3: reviews and approval queue, phase 4: MCP server
 and orchestrator, and so on).
 
 What works today:
@@ -73,7 +74,8 @@ What works today:
 | API (`apps/api`) | NestJS 12 (ESM, Express 5): `/auth/login`, `/auth/refresh`, `/auth/logout`, `/me`, `/hotels`, `/admin/users` (admin only), `/health`; OpenAPI docs at `/docs` |
 | Authentication | Custom JWT: 15-minute access token, 7-day refresh token with rotation and reuse detection, argon2 password hashes, role guard, rate limiting on `/auth/*` |
 | API contract | OpenAPI 3.1 generated from the Zod schemas in `packages/shared`; typed client `packages/api-client` (openapi-typescript + openapi-fetch) used by the web app, no hand-written `fetch` |
-| Data (`packages/db`) | Drizzle ORM: users, hotels, owner portfolios, refresh tokens; `drizzle-kit` migrations; seed with 2 fictional hotels and the 4 demo accounts |
+| Data (`packages/db`) | Drizzle ORM: users, hotels, owner portfolios, refresh tokens; `drizzle-kit` migrations; seed of the 12 fictional hotels, Sophie's portfolio and the 5 demo accounts |
+| Fictional data (`packages/fixtures`) | deterministic generator of 100% fictional data: `generateDataset({ seed, anchorDate })`. It produces 3 brands and 12 hotels (4 of them neighbours), members, rooms, availability and bookings (with overbooked nights), reviews (6 of them trapped), tickets, stock and orders, 12 months of breakfast and waste data with weather, hotel listings for the 5.1 audit, 15 procedure PDFs, 4 delivery note images, 20 voice reports (text) including 6 audio recordings, and photos (4 breakdowns, 6 rooms). Details below |
 | LLM (`packages/llm`) | 7 roles (`router`, `agent`, `vision`, `judge`, `embedding`, `rerank`, `stt`); profiles `free` (default), `local`, `mixed`, `bedrock`; per-role override; capability check at startup; fallback chains across free providers; per-provider rate limiter; remaining quota with its source; record / replay; Zod structured output; Langfuse traces; `pnpm llm:check` |
 | Architecture guardrails | ESLint rules: provider SDKs forbidden outside `packages/llm/src/providers/`, Langfuse and OpenTelemetry forbidden outside `tracing.ts`, `@hotelia/llm` forbidden in client apps (tested in `tooling/eslint`) |
 | CI | GitHub Actions: format, lint, typecheck, tests, API client freshness check, web build; no API key |
@@ -84,7 +86,7 @@ quota counter).
 
 ## Screenshots
 
-Phase 0: sign-in and the general manager's home. A web and mobile demo GIF is planned for
+Phase 0: sign-in and the general manager's home. **Note: the sign-in screenshot dates from phase 0 and shows 4 accounts; there have been 5 since phase 1 (Nadia was added).** A web and mobile demo GIF is planned for
 phase 15. The UI is in French.
 
 | Sign-in | Marc's home (`gm`) |
@@ -122,7 +124,8 @@ apps/
 packages/
   shared/       shared Zod schemas (auth, API responses)
   api-client/   typed client generated from OpenAPI
-  db/           Drizzle schema, migrations, demo account seed
+  db/           Drizzle schema, migrations, hotel and demo account seed
+  fixtures/     fictional data generator, PDFs, images, audio (see below)
   llm/          multi-provider LLM layer (the only way to reach a model)
 tooling/        tests of the ESLint architecture rules, database test environment
 docker/         Postgres init scripts, self-hosted Langfuse configuration
@@ -227,10 +230,25 @@ Signing in to the web app needs no LLM key.
 **A native Postgres already uses port 5432?** Set `HOTELIA_PG_PORT=5433` in `.env` and use the
 same port in `DATABASE_URL` and `ANALYTICS_DATABASE_URL`, before `docker compose up -d`.
 
+### Fictional data (`packages/fixtures`)
+
+`pnpm fixtures:generate` recreates all the data deterministically: same `seed` and
+`anchorDate`, same files (`--seed`, `--anchor` and `--out` are optional). Everything is
+fictional; names of real brands are filtered out by a guard.
+
+- `packages/fixtures/generated/`: data files at the root (`hotels.json`, `bookings.json`,
+  `reviews.json`, `breakfast.json`...), plus `documents/` (15 PDFs), `delivery-notes/`,
+  `photos/` and `audio/`.
+- `packages/fixtures/generated/eval/`: the eval ground truth (expected answers, review traps,
+  trapped PDF for the attacks). **No agent or server may read it**: an ESLint rule allows only
+  `@hotelia/fixtures/catalog` in agents and servers.
+- Third-party files (Pexels photos, macOS voices, DejaVu font):
+  [`packages/fixtures/LICENSES.md`](packages/fixtures/LICENSES.md).
+
 ### Open the app
 
 - Web: <http://localhost:3000>
-- Accounts: `lea@hotelia.example` (staff), `marc@hotelia.example` (gm),
+- Accounts: `lea@hotelia.example` and `nadia@hotelia.example` (staff), `marc@hotelia.example` (gm),
   `sophie@hotelia.example` (owner), `admin@hotelia.example` (admin); password =
   `DEMO_PASSWORD` (default `hotelia-demo`)
 - API docs: <http://localhost:4000/docs> (JSON: `/docs/openapi.json`, disabled by default in
@@ -251,6 +269,8 @@ To run the apps separately: `pnpm --filter @hotelia/api dev` and
 | `pnpm lint && pnpm typecheck` | ESLint (including the architecture rules) and strict TypeScript |
 | `pnpm api:generate` | regenerates OpenAPI and `packages/api-client` after an API change |
 | `pnpm db:generate` / `pnpm db:studio` | new migration after changing `packages/db/src/schema.ts` / browse the database |
+| `pnpm fixtures:generate` | regenerates the fictional data in `packages/fixtures/generated/` (options `--seed`, `--anchor`, `--out`) |
+| `pnpm fixtures:audio` | regenerates the 6 voice recordings with macOS speech synthesis (macOS only; the files are already committed) |
 
 ## Switching LLM provider
 

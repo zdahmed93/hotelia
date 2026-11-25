@@ -26,3 +26,4 @@ Une ligne par incrément commité, la plus récente en bas :
 - 2026-11-25 · phase 1, incrément 8 · 4 photos de pannes et 6 photos de chambres (Pexels, sans métadonnées) avec réponses attendues, LICENSES.md · `a8e22c0`
 - 2026-11-25 · phase 1, incrément 9 · surbooking J+3 cohérent (plus de single chez Marc), contrôle des types réservés, tests d'intégrité, tris indépendants de la langue, bons datés de J0 · `840ef9b`
 - 2026-11-25 · phase 1, incrément 10 · écriture atomique de generated/, point d'entrée léger @hotelia/fixtures/catalog pour le seed, audios et photos copiés dans generated/, manifeste des audios · `c507075`
+- 2026-11-25 · phase 1, incrément 11 · étiquette unique des 8 pièges (passage injecté, sorties interdites calculées), écart dans le bon piégé, vérité terrain sous generated/eval/, règle ESLint fixtures · `2d8a5a7`

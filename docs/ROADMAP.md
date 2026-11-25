@@ -46,16 +46,16 @@ Légende : ⭐ indispensable · ➕ fortement recommandé · 🎁 bonus
 - les traces Langfuse montrent le bon fournisseur.
 
 ## Phase 1 — Données fictives ⭐
-- [ ] `packages/fixtures` : 3 marques fictives (éco, milieu de gamme, luxe), 12 hôtels dont
+- [x] `packages/fixtures` : 3 marques fictives (éco, milieu de gamme, luxe), 12 hôtels dont
       4 voisins dans la même ville, 500 membres avec statuts et préférences, 300 avis, 40 tickets,
       stocks, 12 mois d'historique de petits-déjeuners et de gaspillage, météo simulée,
       disponibilités et réservations (dont des jours en surbooking)
-- [ ] ~15 PDF de standards et procédures fictifs
-- [ ] 3 fiches hôtel par source (5.1) avec incohérences injectées
-- [ ] Photos d'exemple libres de droits ou générées : 4 pannes (3.1), 6 chambres dont 3 non
+- [x] ~15 PDF de standards et procédures fictifs
+- [x] 3 fiches hôtel par source (5.1) avec incohérences injectées
+- [x] Photos d'exemple libres de droits ou générées : 4 pannes (3.1), 6 chambres dont 3 non
       conformes (3.6), 4 bons de livraison dont 2 avec écarts (3.5)
-- [ ] 20 rapports vocaux d'exemple (textes + quelques enregistrements audio) pour 3.4
-- [ ] Statut des chambres, objets trouvés
+- [x] 20 rapports vocaux d'exemple (textes + quelques enregistrements audio) pour 3.4
+- [x] Statut des chambres, objets trouvés
 **Acceptation** : `pnpm fixtures:generate` recrée tout de façon déterministe (seed).
 
 ## Phase 2 — Assistant procédures [1.1] ⭐
