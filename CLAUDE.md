@@ -285,22 +285,25 @@ Un seul rôle : `LLM_AGENT=groq:openai/gpt-oss-120b pnpm dev`.
   contourner) ; blocage des commandes git d'écriture. Les fichiers générés (`pnpm-lock.yaml`,
   migrations `packages/db/drizzle/`, `packages/api-client` généré, `packages/fixtures/generated/`)
   ne s'éditent jamais à la main : passer par leur commande.
-- Décisions d'architecture notables : un ADR court dans `docs/adr/`.
+- Décisions d'architecture notables : un ADR court dans `docs/adr/` (skill `/write-adr`).
 
 ## Sous-agents (`.claude/agents/`)
 | Sous-agent | Quand l'utiliser | Modifie le code ? |
 |---|---|---|
 | `llm-platform-engineer` | tout ce qui touche `packages/llm` (fournisseurs, profils, bascule, quotas, cache, routage, enregistrement / rejeu) | oui |
 | `mobile-expo-specialist` | tout ce qui touche `apps/mobile` (écrans, Expo Go sur iPhone, push, caméra, audio, hors ligne, Metro) | oui |
-| `eval-designer` | évals d'un agent ou d'un prompt (commande `/eval`) | oui (`packages/evals`) |
-| `code-reviewer` | avant chaque commit important (commande `/review`) | non |
+| `eval-designer` | évals d'un agent ou d'un prompt (skill `/eval`) | oui (`packages/evals`) |
+| `code-reviewer` | avant chaque commit important (skill `/relecture`) | non |
 | `security-tester` | après un agent, un prompt, un outil MCP ou une entrée externe | non |
 | `ui-checker` | après un écran web, via Playwright (l'app doit tourner) | non |
 | `acceptance-verifier` | fin de chaque phase, avec son numéro | non |
 | `docs-writer` | README bilingue, ADR, schémas, fin de phase et phase 15 | oui (docs) |
 
-La commande `/phase N` enchaîne ces sous-agents dans le bon ordre. La commande `/preflight N`
-vérifie l'environnement et la cohérence du kit avant une phase, sans rien modifier.
+Skills (`.claude/skills/`) : `/phase N` enchaîne ces sous-agents dans le bon ordre (lancé par
+le développeur seulement) ; `/preflight N` vérifie l'environnement et la cohérence du kit avant
+une phase, sans rien modifier ; `/relecture` relit avant un commit (le nom évite de masquer
+`/review` intégré) ; `/eval <fonctionnalité>` ; `/write-adr <sujet>` rédige un ADR numéroté.
+Backlog de l'outillage : `docs/outillage-claude-code.md`.
 
 ## Serveurs MCP pour le développement (`.mcp.json`)
 - **Context7** : avant d'utiliser l'API d'une librairie (Expo, React Native, Next.js, NestJS,

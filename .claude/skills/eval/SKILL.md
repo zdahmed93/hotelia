@@ -1,4 +1,5 @@
 ---
+name: eval
 description: Fait créer ou compléter les évaluations d'une fonctionnalité par le sous-agent eval-designer
 argument-hint: <numéro et nom de fonctionnalité, ex. 2.3 surbooking>
 ---

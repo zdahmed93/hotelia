@@ -1,14 +1,16 @@
 ---
+name: phase
 description: Démarre une phase de la roadmap (plan d'abord, puis implémentation avec les sous-agents)
 argument-hint: <numéro de phase>
+disable-model-invocation: true
 ---
 
-Nous travaillons sur la **phase $ARGUMENTS** de @docs/ROADMAP.md, dans le cadre de @docs/SPEC.md
-et des scénarios de @docs/FONCTIONNALITES.md (les numéros entre crochets de la phase renvoient
-aux fonctionnalités).
+Nous travaillons sur la **phase $ARGUMENTS** de `docs/ROADMAP.md`, dans le cadre de `docs/SPEC.md`
+et des scénarios de `docs/FONCTIONNALITES.md` (les numéros entre crochets de la phase renvoient
+aux fonctionnalités). Lis ces trois documents avant tout.
 
 1. Si `/preflight $ARGUMENTS` n'a pas été lancé dans cette session, fais d'abord ses vérifications
-   (`.claude/commands/preflight.md`) et arrête-toi s'il reste un point « à corriger ».
+   (`.claude/skills/preflight/SKILL.md`) et arrête-toi s'il reste un point « à corriger ».
    Relis ensuite CLAUDE.md, la phase $ARGUMENTS et le code existant concerné. Vérifie avec Context7 la
    documentation à jour des librairies que la phase utilise.
 2. Propose un plan court : fichiers à créer ou modifier, ordre, tests et évals prévus, **quels
@@ -28,8 +30,8 @@ aux fonctionnalités).
    Délègue :
    - tout ce qui touche `packages/llm` → `llm-platform-engineer` ;
    - tout ce qui touche `apps/mobile` → `mobile-expo-specialist` ;
-   - les évals des agents de la phase → `eval-designer`.
-4. Avant de conclure :
+   - les évals des agents de la phase → `eval-designer` (skill `/eval`).
+4. Avant de conclure (même enchaînement que le skill `/relecture`, sur le diff de la phase) :
    - `code-reviewer` sur le diff de la phase, puis `security-tester` si la phase touche un agent,
      un outil MCP, un prompt ou une entrée externe (avis, PDF, photo, voix) ; corrige ce qu'ils
      trouvent ;

@@ -1,4 +1,5 @@
 ---
+name: relecture
 description: Relecture complète avant un commit important ou une PR (code, sécurité, et écrans si besoin)
 ---
 
