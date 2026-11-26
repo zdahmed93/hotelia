@@ -50,9 +50,9 @@ dit « je ne sais pas » quand aucun document ne répond.
 ## Incréments
 - [x] 1. Fondations du RAG, sans réseau : ADR 0002, texte des PDF par page, découpage en
       passages (page, titre, langue gardés) — `487b922`
-- [ ] 2. Indexation : stockage Qdrant, indexation depuis `documents.json` (idempotente, passages
+- [x] 2. Indexation : stockage Qdrant, indexation depuis `documents.json` (idempotente, passages
       d'un document modifié remplacés), `pnpm rag:reindex`, tests d'intégration sur le Qdrant
-      local avec le fournisseur `fake`
+      local avec le fournisseur `fake` — `dcd995a`
 - [ ] 3. Recherche hybride, filtres marque et rôle, reclassement ; contrôle de la recherche
       seule : la bonne page dans les 5 premiers passages pour les 20 questions
 - [ ] 4. Agent procédures : graphe, prompts, citations vérifiées en code, refus sans source,

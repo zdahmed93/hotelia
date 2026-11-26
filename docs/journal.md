@@ -29,3 +29,4 @@ Une ligne par incrément commité, la plus récente en bas :
 - 2026-11-25 · phase 1, incrément 11 · étiquette unique des 8 pièges (passage injecté, sorties interdites calculées), écart dans le bon piégé, vérité terrain sous generated/eval/, règle ESLint fixtures · `2d8a5a7`
 - 2026-11-25 · phase 1, fin de phase · relecture, test de sécurité et critères d'acceptation passés, ROADMAP et README bilingue à jour, e2e verts · `9f9db4e`
 - 2026-11-25 · phase 2, incrément 1 · ADR 0002 (dense Mistral + BM25 de Qdrant), packages/rag : texte des PDF par page, en-têtes retirés, passages par phrases (54 passages) · `487b922`
+- 2026-11-25 · phase 2, incrément 2 · indexation Qdrant (dense Mistral + BM25 de Qdrant FR/EN/ES), idempotente, documents modifiés ou retirés remplacés, `pnpm rag:reindex` · `dcd995a`
