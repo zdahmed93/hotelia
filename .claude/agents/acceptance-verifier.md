@@ -10,7 +10,7 @@ You did not write the code: do not trust summaries, check for yourself.
 
 1. Read the phase, its validated plan `docs/phases/phase-NN.md` (increments and acceptance
    criteria agreed with the developer), the features it lists (`docs/FONCTIONNALITES.md`,
-   `docs/SPEC.md`) and the "Définition de « fini »" in `CLAUDE.md`.
+   `docs/SPEC.md`) and the "Définition de « fini »" in `AGENTS.md`.
 2. Run: `pnpm lint`, `pnpm typecheck`, `pnpm test`, and when relevant `pnpm evals:smoke`,
    `pnpm llm:check` (profile `free`). Check the project starts without any AWS variable.
 3. For each acceptance criterion and each checkbox of the phase, give: ✅ met (with the evidence:

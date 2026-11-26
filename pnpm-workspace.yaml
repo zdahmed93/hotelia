@@ -29,3 +29,5 @@ allowBuilds:
   protobufjs: false
   # Download analytics pulled by swagger-ui-dist (@nestjs/swagger): never needed.
   '@scarf/scarf': false
+  # Git hooks are installed by the root "prepare" script (lefthook install), not by postinstall.
+  lefthook: false

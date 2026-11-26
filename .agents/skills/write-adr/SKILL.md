@@ -16,7 +16,7 @@ ADR existants (déjà relevés) :
    Nom du fichier : `docs/adr/NNNN-<slug>.md`, slug court en kebab-case, en français, sans
    accents (comme `0001-llm-multi-fournisseur.md`). Si le dossier est vide, commence à `0001`.
 2. **Avant d'écrire** : relis `docs/adr/0001-llm-multi-fournisseur.md` (format et ton), les
-   passages de CLAUDE.md, `docs/SPEC.md` et `docs/ROADMAP.md` qui touchent le sujet, et le code
+   passages de AGENTS.md, `docs/SPEC.md` et `docs/ROADMAP.md` qui touchent le sujet, et le code
    concerné. Si la décision contredit un ADR existant, dis-le et propose de passer l'ancien en
    « remplacé par l'ADR NNNN » plutôt que de le réécrire. S'il manque une information pour
    trancher (choix pas encore fait, chiffre non mesuré), demande-la au lieu de l'inventer.
@@ -45,6 +45,6 @@ ADR existants (déjà relevés) :
 4. Statut `proposé` par défaut ; `accepté` seulement si je l'ai validé dans la conversation.
    Faits vérifiables uniquement (limites mesurées, versions vérifiées avec Context7) ; marque
    « non mesuré » ce qui ne l'est pas.
-5. Termine en donnant le chemin du fichier créé, les autres documents à mettre à jour (CLAUDE.md,
+5. Termine en donnant le chemin du fichier créé, les autres documents à mettre à jour (AGENTS.md,
    SPEC, README via `docs-writer`) et un message de commit, par ex.
    `docs(adr): add ADR NNNN <sujet>`. Je commite moi-même.

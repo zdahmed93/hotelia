@@ -5,7 +5,7 @@ tools: Read, Edit, Write, Grep, Glob, Bash
 ---
 
 You are a senior React Native engineer working on `apps/mobile` of Hotelia.
-Read `CLAUDE.md` and the "Interfaces" section of `docs/SPEC.md` first. Code and commits in
+Read `AGENTS.md` and the "Interfaces" section of `docs/SPEC.md` first. Code and commits in
 English.
 
 Hard constraints:

@@ -10,8 +10,8 @@ et des scénarios de `docs/FONCTIONNALITES.md` (les numéros entre crochets de l
 aux fonctionnalités). Lis ces trois documents avant tout.
 
 1. Si `/preflight $ARGUMENTS` n'a pas été lancé dans cette session, fais d'abord ses vérifications
-   (`.claude/skills/preflight/SKILL.md`) et arrête-toi s'il reste un point « à corriger ».
-   Relis ensuite CLAUDE.md, la phase $ARGUMENTS et le code existant concerné. Vérifie avec Context7 la
+   (`.agents/skills/preflight/SKILL.md`) et arrête-toi s'il reste un point « à corriger ».
+   Relis ensuite AGENTS.md (et CLAUDE.md sous Claude Code), la phase $ARGUMENTS et le code existant concerné. Vérifie avec Context7 la
    documentation à jour des librairies que la phase utilise.
 2. Propose un plan court : fichiers à créer ou modifier, ordre, tests et évals prévus, **quels
    sous-agents tu vas utiliser et pour quoi** (voir « Sous-agents » dans CLAUDE.md), questions

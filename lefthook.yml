@@ -1,0 +1,20 @@
+# Git hooks of the repository, for every agent and for the developer (docs/agents-ia.md).
+# Installed by `pnpm install` through the root "prepare" script (`lefthook install`).
+pre-commit:
+  parallel: true
+  jobs:
+    - name: secrets
+      # Refuses a staged .env file, a staged API key, an AGENTS.md too large for Antigravity.
+      run: node tooling/git-hooks/pre-commit-checks.mjs
+
+    - name: prettier
+      glob: '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,json,md,yml,yaml,css}'
+      run: pnpm exec prettier --check {staged_files}
+
+    - name: eslint
+      glob: '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
+      run: pnpm exec eslint --max-warnings=0 --no-warn-ignored {staged_files}
+
+    - name: typecheck
+      glob: '*.{ts,tsx,mts,cts}'
+      run: pnpm typecheck
