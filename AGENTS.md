@@ -105,11 +105,12 @@ Points pratiques qui en découlent :
 - **Données** : PostgreSQL avec **Drizzle ORM** (un schéma par service, migrations
   `drizzle-kit`, vues SQL en lecture seule pour le text-to-SQL) ; RDS en ligne
 - **Observabilité** : OpenTelemetry propagé entre services et à travers Kafka, vers CloudWatch et
-  AgentCore Observability ; tags modèle, rôle, fonctionnalité, hôtel, coût
+  AgentCore Observability en ligne, vers Jaeger en local (`http://localhost:16686`) ; tags
+  modèle, rôle, fonctionnalité, hôtel, coût
 - **Rapports et e-mails** : `@react-pdf/renderer` ; SMTP (Mailpit en local, SES en ligne)
 - **Voix** : transcription par le rôle `stt` (Amazon Transcribe), synthèse vocale par l'API Web
   Speech du navigateur et `expo-speech`
-- **Infra** : Docker Compose en local (Postgres, Kafka, Qdrant, Mailpit) ; GitHub Actions ;
+- **Infra** : Docker Compose en local (Postgres, Kafka, Qdrant, Mailpit, Jaeger) ; GitHub Actions ;
   déploiement de la démo par AWS CDK (`infra/`) : ECS Fargate ARM, ECR, MSK, RDS, ALB,
   AgentCore, Amplify Hosting (web), Route 53, SES, CloudWatch. `cdk deploy` et `cdk destroy`
   sont lancés par le développeur. Images Docker multi-architecture (ARM64)
@@ -190,7 +191,7 @@ Le limiteur de débit et les quotas vivent dans le service `llm-gateway`. Au dé
 
 ## Commandes
 - `pnpm i` — installer
-- `docker compose up -d` — Postgres, Kafka, Qdrant, Mailpit
+- `docker compose up -d` — Postgres, Kafka, Qdrant, Mailpit, Jaeger
 - `aws login --profile hotelia` (dans son terminal, par le développeur) — session AWS pour
   appeler Bedrock en développement ; les tests et la CI n'en ont pas besoin
 - `pnpm db:migrate` / `pnpm db:seed` — appliquer les migrations / créer les 12 hôtels fictifs

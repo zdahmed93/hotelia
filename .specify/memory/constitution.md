@@ -146,7 +146,9 @@ plus).
 
 ### XI. Observabilité de bout en bout
 - Traces OpenTelemetry propagées entre services, y compris à travers Kafka (`traceparent` dans
-  l'enveloppe), envoyées vers CloudWatch et AgentCore Observability.
+  l'enveloppe), exportées en OTLP : vers CloudWatch et AgentCore Observability en ligne, vers
+  un collecteur local (Jaeger dans Docker Compose) en développement, pour que les traces se
+  vérifient sans compte AWS.
 - Chaque appel de modèle est tagué : `feature` (numéro 1.1, 2.3…), `role`, `model`, `hotel`,
   coût et latence. Les données personnelles sont masquées dans les traces.
 
@@ -170,7 +172,7 @@ Justification : la démo se fait sur un iPhone avec Expo Go, sans compte Apple p
   les agents ; Drizzle ORM et `drizzle-kit` (un schéma par service) ; Qdrant pour la recherche
   hybride (dense Bedrock + BM25 de Qdrant).
 - **Événements** : Apache Kafka (KRaft, sans ZooKeeper), client `@confluentinc/kafka-javascript`.
-- **Local et CI** : Docker Compose (Postgres, Kafka, Qdrant, Mailpit). Les tests et la CI ne
+- **Local et CI** : Docker Compose (Postgres, Kafka, Qdrant, Mailpit, Jaeger). Les tests et la CI ne
   demandent jamais AWS ; le développement des fonctionnalités d'IA demande un accès Bedrock.
 - **Déploiement de la démo** (AWS, `eu-central-1`, CDK dans `infra/`) : ECS Fargate en ARM
   (Graviton) pour les services, ECR, Amazon MSK, RDS for PostgreSQL, ALB devant la `gateway`,
@@ -228,5 +230,9 @@ Justification : la démo se fait sur un iPhone avec Expo Go, sans compte Apple p
 - **1.0.2 (2026-12-17)** : reformulation du principe I et du préambule, sans changement de sens :
   plus aucun nom de groupe hôtelier réel dans les documents du projet ; « non affilié à un
   groupe hôtelier réel ».
+- **1.1.0 (2026-12-17)** : principe XI et contraintes techniques élargis : en développement, les
+  traces partent vers un collecteur OTLP local (Jaeger) ; CloudWatch et AgentCore Observability
+  restent la cible en ligne. Sans cela, vérifier une trace exigerait AWS, contraire à la règle
+  « tests et CI sans AWS » (principe IX). Relevé par `/speckit-analyze` de la spec 001 (C1).
 
-**Version** : 1.0.2 | **Ratifiée** : 2026-12-17 | **Dernier amendement** : 2026-12-17
+**Version** : 1.1.0 | **Ratifiée** : 2026-12-17 | **Dernier amendement** : 2026-12-17
