@@ -100,9 +100,9 @@ qu'un lien direct vers un document hors périmètre est refusé.
 
 **Acceptance Scenarios**:
 
-1. **Given** Léa, d'un hôtel de la marque luxe, **When** elle pose une question dont la réponse
-   existe dans les normes de la marque économique et de la sienne, **Then** seules les normes de
-   sa marque sont citées.
+1. **Given** Léa, d'un hôtel de la marque Aurore (milieu de gamme), **When** elle pose une
+   question dont la réponse existe dans les standards d'accueil d'Escale et dans ceux d'Aurore,
+   **Then** seuls les standards d'Aurore (et les documents communs au groupe) sont cités.
 2. **Given** un document réservé au rôle `gm`, **When** Léa (`staff`) pose une question à
    laquelle seul ce document répond, **Then** l'assistant répond qu'il ne sait pas, sans révéler
    l'existence du document.
