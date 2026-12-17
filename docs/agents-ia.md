@@ -34,9 +34,10 @@ relire.
 - **Skill** : `.agents/skills/graphify/` (fichier tiers régénéré par la commande ci-dessus, ne pas
   le retoucher à la main), vu par tous les agents.
 - **Graphe** : `graphify update .` construit le graphe du **code seul** (tree-sitter, sans LLM, sans
-  clé, sans réseau, environ 5 s). Le hook `post-commit` de lefthook le relance après chaque commit ;
-  `graphify-out/` reste alors modifié et part avec le commit suivant. Seuls `graph.json` et
-  `GRAPH_REPORT.md` sont versionnés ; `graph.html` (vue interactive) et le cache restent locaux.
+  clé, sans réseau, environ 5 s). Le hook `post-commit` de lefthook le relance après chaque commit.
+  `graphify-out/` **n'est pas versionné** (le rapport porte le hash du commit, il serait toujours en
+  retard d'un commit, et `graph.json` fait 2 Mo) : après un clone, le construire avec
+  `GRAPHIFY_BACKEND=none graphify update .`.
 - **Interroger** : `graphify query "…"`, `graphify explain "PassageStore"`, `graphify path "A" "B"`.
 - **Pas de passage LLM** sur `docs/` et les PDF (choix du 27 novembre 2026) : `/graphify .` dans un
   assistant le ferait avec le modèle de cet assistant, ou avec Gemini si `GEMINI_API_KEY` ou
