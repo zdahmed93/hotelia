@@ -7,8 +7,8 @@ propriétaires d'un grand groupe hôtelier multi-marques : une application web (
 une application mobile (Expo, iOS et Android), branchées sur une même API et sur des agents IA
 qui proposent des actions qu'un humain valide.
 
-> **Projet vitrine personnel.** Hotelia est un concept, **non affilié à Accor** ni à aucun
-> groupe hôtelier. Toutes les données (hôtels, marques, clients, avis) sont **100 % fictives**.
+> **Projet vitrine personnel.** Hotelia est un concept, **non affilié à aucun groupe
+> hôtelier**. Toutes les données (hôtels, marques, clients, avis) sont **100 % fictives**.
 > Aucun logo ni aucune charte graphique d'un groupe réel n'est utilisé.
 
 ## Sommaire
@@ -371,4 +371,4 @@ Les documents de pilotage de `docs/` sont en français.
 ## Licence
 
 Tous droits réservés. Projet vitrine personnel, sans licence open source à ce jour. Non
-affilié à Accor ni à aucun groupe hôtelier ; toutes les données sont fictives.
+affilié à aucun groupe hôtelier ; toutes les données sont fictives.

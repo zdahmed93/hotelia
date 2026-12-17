@@ -6,8 +6,8 @@ Hotelia (French *hôtel* + *IA*, AI) is an AI assistant for hotel teams, general
 owners of a large multi-brand hotel group: a web app (Next.js, PWA) and a mobile app (Expo, iOS
 and Android) on one shared API, with AI agents that propose actions a human approves.
 
-> **Personal showcase project.** Hotelia is a concept, **not affiliated with Accor** or any
-> other hotel group. All data (hotels, brands, guests, reviews) is **100% fictional**. No logo
+> **Personal showcase project.** Hotelia is a concept, **not affiliated with any hotel
+> group**. All data (hotels, brands, guests, reviews) is **100% fictional**. No logo
 > or brand identity of a real group is used.
 
 ## Contents
@@ -366,4 +366,4 @@ Planning documents in `docs/` are written in French.
 ## License
 
 All rights reserved. Personal showcase project, no open-source license at this time. Not
-affiliated with Accor or any hotel group; all data is fictional.
+affiliated with any hotel group; all data is fictional.

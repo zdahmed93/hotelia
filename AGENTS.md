@@ -3,7 +3,7 @@
 **Hotelia** (hôtel + IA) est le nom du projet : dépôt `hotelia`, paquets du monorepo en
 `@hotelia/*`, application « Hotelia » sur le web et le mobile.
 
-Projet vitrine personnel (concept, non affilié à Accor) : une app web (Next.js + PWA) et une app
+Projet vitrine personnel (concept, non affilié à un groupe hôtelier réel) : une app web (Next.js + PWA) et une app
 mobile native (React Native / Expo, iOS et Android) avec des agents IA pour les équipes d'hôtel, les
 directeurs et les propriétaires d'un grand groupe hôtelier.
 Six pôles : 1 Savoir et langues · 2 Clients et fidélité · 3 Opérations · 4 Pilotage et données ·

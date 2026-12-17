@@ -2,15 +2,15 @@
 
 Hotelia (hôtel + IA) est un projet vitrine personnel : des agents IA pour les équipes d'hôtel,
 les directeurs et les propriétaires d'un grand groupe hôtelier fictif, sur le web (Next.js, PWA)
-et sur mobile (Expo). Concept non affilié à Accor. Cette constitution fixe les règles que toute
+et sur mobile (Expo). Concept non affilié à un groupe hôtelier réel. Cette constitution fixe les règles que toute
 spec, tout plan et tout code doivent respecter.
 
 ## Principes fondamentaux
 
 ### I. Données 100 % fictives
 - Toutes les données (hôtels, clients, avis, procédures, photos, audio) sont générées par
-  `packages/fixtures`. Aucune donnée réelle d'Accor ni d'un autre groupe, aucun logo, aucune
-  charte graphique réelle.
+  `packages/fixtures`. Aucune donnée réelle d'un groupe hôtelier, aucun nom de groupe ou de
+  marque réel dans les documents, aucun logo, aucune charte graphique réelle.
 - Les noms générés passent par le filtre des marques réelles (`brand-guard`).
 
 Justification : le projet est public à terme ; il ne doit exposer ni données personnelles ni
@@ -225,5 +225,8 @@ Justification : la démo se fait sur un iPhone avec Expo Go, sans compte Apple p
 - **1.0.1 (2026-12-17)** : correctif du principe VIII. L'accès par IAM Identity Center exigeait
   de créer une organisation AWS, ce qui fait passer un compte du free plan au payant sans retour
   possible ; remplacé par un utilisateur IAM avec MFA et `aws login` (identifiants temporaires).
+- **1.0.2 (2026-12-17)** : reformulation du principe I et du préambule, sans changement de sens :
+  plus aucun nom de groupe hôtelier réel dans les documents du projet ; « non affilié à un
+  groupe hôtelier réel ».
 
-**Version** : 1.0.1 | **Ratifiée** : 2026-12-17 | **Dernier amendement** : 2026-12-17
+**Version** : 1.0.2 | **Ratifiée** : 2026-12-17 | **Dernier amendement** : 2026-12-17

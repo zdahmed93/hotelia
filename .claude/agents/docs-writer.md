@@ -16,8 +16,9 @@ French; the public-facing documentation follows these rules:
   the 6 poles and features implemented so far (only what really works — check the `tasks.md` of
   each spec and the code), how to run it locally, how to choose Bedrock models by role, the
   security choices, and measured costs (`docs/COUTS.md`) and benchmarks.
-- State clearly that it is a personal concept project, not affiliated with Accor, using only
-  fictitious data. No Accor logo or branding.
+- State clearly that it is a personal concept project, not affiliated with any real hotel
+  group, using only fictitious data. Never name a real hotel group or brand; no real logo or
+  branding.
 - No ADRs: project-wide decisions live in the constitution (`.specify/memory/constitution.md`,
   amendment log), feature decisions in each spec's `research.md`. Link to them; do not
   duplicate their reasoning.
