@@ -34,3 +34,16 @@ export function qdrantTestEnv(): Record<string, string> {
   const value = process.env.QDRANT_URL ?? parsed.QDRANT_URL;
   return { HOTELIA_TEST_RUN: String(process.pid), ...(value ? { QDRANT_URL: value } : {}) };
 }
+
+/**
+ * Environment for the Kafka integration tests: DATABASE_URL (outbox) and KAFKA_BROKERS, from the
+ * real environment (CI service containers) or the root .env.
+ */
+export function kafkaTestEnv(): Record<string, string> {
+  const rootEnv = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.env');
+  const parsed: Record<string, string | undefined> = existsSync(rootEnv)
+    ? parseEnv(readFileSync(rootEnv, 'utf8'))
+    : {};
+  const brokers = process.env.KAFKA_BROKERS ?? parsed.KAFKA_BROKERS ?? 'localhost:9092';
+  return { ...databaseTestEnv(), KAFKA_BROKERS: brokers };
+}

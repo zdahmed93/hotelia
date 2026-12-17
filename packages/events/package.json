@@ -1,0 +1,29 @@
+{
+  "name": "@hotelia/events",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@confluentinc/kafka-javascript": "1.11.1",
+    "@opentelemetry/api": "^1.10.0",
+    "drizzle-orm": "catalog:",
+    "postgres": "^4.1.1",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hotelia/db": "workspace:*",
+    "@opentelemetry/context-async-hooks": "~2.12.1",
+    "@opentelemetry/core": "~2.12.1",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

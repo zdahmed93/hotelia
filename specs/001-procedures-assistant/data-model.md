@@ -58,7 +58,7 @@ Squelettes : le schéma et le rôle existent, avec seulement les tables communes
 | Table | Colonnes | Règles |
 |---|---|---|
 | `outbox` | `id` (uuid v7 = id de l'événement), `topic`, `key`, `envelope` (jsonb), `created_at`, `published_at` nullable, `attempts` | écrite dans la transaction métier ; relais : lots `FOR UPDATE SKIP LOCKED`, `published_at` posé après accusé de Kafka |
-| `processed_events` | `event_id` (PK), `consumer`, `processed_at` | insérée dans la transaction de l'effet ; un doublon ⇒ effet ignoré |
+| `processed_events` | `consumer`, `event_id` (clé primaire composée), `processed_at` | insérée dans la transaction de l'effet ; un doublon (même consommateur, même événement) ⇒ effet ignoré ; deux consommateurs d'un même service traitent chacun l'événement une fois |
 
 ## Entités d'échange (Zod, `packages/shared`)
 

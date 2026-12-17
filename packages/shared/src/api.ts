@@ -31,6 +31,14 @@ export const healthResponseSchema = z.object({
 });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 
+/** GET /health of every service (spec 001): each check is up, otherwise the route answers 503. */
+export const serviceHealthResponseSchema = z.object({
+  status: z.literal('ok'),
+  service: z.string().min(1),
+  checks: z.record(z.string(), z.literal('up')),
+});
+export type ServiceHealthResponse = z.infer<typeof serviceHealthResponseSchema>;
+
 export const errorResponseSchema = z.object({
   statusCode: z.number().int(),
   error: z.string(),

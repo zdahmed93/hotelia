@@ -32,3 +32,6 @@ allowBuilds:
   '@scarf/scarf': false
   # Git hooks are installed by the root "prepare" script (lefthook install), not by postinstall.
   lefthook: false
+  # Kafka client (spec 001, research R6): node-pre-gyp downloads the prebuilt librdkafka binding
+  # from the package's GitHub releases (macOS arm64, Linux x64/arm64), building only as a fallback.
+  '@confluentinc/kafka-javascript': true
