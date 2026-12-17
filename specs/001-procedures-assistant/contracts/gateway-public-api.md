@@ -1,6 +1,6 @@
 # Contrat public — service `gateway`
 
-Seul point d'entrée du web (et du mobile en spec 005). L'OpenAPI 3.1 est **généré** depuis les
+Seul point d'entrée du web (et du mobile en spec 006). L'OpenAPI 3.1 est **généré** depuis les
 contrôleurs de la `gateway` et les schémas Zod de `packages/shared` (`pnpm api:generate`) ; ce
 document en fixe le contenu attendu. Le web l'appelle via la réécriture `/api/*` de Next.js.
 

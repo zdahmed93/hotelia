@@ -36,7 +36,7 @@ de Docker) ; Playwright (e2e web, réponses de modèles rejouées) ; `packages/e
 enregistrement / rejeu, deux modèles Bedrock)
 
 **Target Platform**: Mac du développeur (Docker Compose + process Node) ; CI GitHub Actions
-(Linux, sans identifiants AWS) ; déploiement AWS hors périmètre (spec 004)
+(Linux, sans identifiants AWS) ; déploiement AWS hors périmètre (spec 005)
 
 **Project Type**: monorepo web : 10 services backend + application web + bibliothèques partagées
 
@@ -134,5 +134,5 @@ logique n'y reste).
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| Principe XII : 1.1 (📱) livrée sur le web seulement | l'app mobile n'existe pas encore ; la créer ici (Metro + pnpm, connexion, écran) doublerait une spec déjà très grosse (socle + 1.1). Décision du développeur du 2026-12-17 (FR-021). L'écran mobile de 1.1 est une tâche explicite de la spec 005 ; le contrat SSE et le client sont conçus pour le mobile dès maintenant | créer l'app mobile ici : retarde la preuve du socle et mélange deux risques (monorepo Expo, microservices) dans une seule spec |
+| Principe XII : 1.1 (📱) livrée sur le web seulement | l'app mobile n'existe pas encore ; la créer ici (Metro + pnpm, connexion, écran) doublerait une spec déjà très grosse (socle + 1.1). Décision du développeur du 2026-12-17 (FR-021). L'écran mobile de 1.1 est une tâche explicite de la spec 006 ; le contrat SSE et le client sont conçus pour le mobile dès maintenant | créer l'app mobile ici : retarde la preuve du socle et mélange deux risques (monorepo Expo, microservices) dans une seule spec |
 | 6 services squelettes sans logique | la constitution (option A du 2026-12-17) pose tout le découpage dès maintenant ; les squelettes valident le socle commun (démarrage, santé, schéma, rôle, outbox) et évitent de le refaire à chaque spec | créer chaque service avec sa première fonctionnalité : contraire à la décision du développeur |

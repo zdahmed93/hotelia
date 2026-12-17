@@ -31,7 +31,7 @@
 
 ## Notes
 
-- FR-021 clarifié le 2026-12-17 : web seul, écran mobile en spec 005 (écart au principe XII à
+- FR-021 clarifié le 2026-12-17 : web seul, écran mobile en spec 006 (écart au principe XII à
   justifier dans le plan).
 - FR-020 décrit le socle en termes observables (composants autonomes, contrôle de santé, données
   propres) ; leur découpage technique (services, Kafka, Bedrock) est laissé au plan, conformément

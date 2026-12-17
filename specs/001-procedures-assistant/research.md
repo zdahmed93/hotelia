@@ -43,7 +43,7 @@ dans l'historique git, commit `54aee8c`).
   côté AWS/ALB) ; introspection du jeton à chaque requête (latence, couplage) ; Amazon Cognito
   (hors périmètre de la constitution : `identity` maison).
 - **Clés en local** : générées par `pnpm keys:generate` dans un dossier ignoré par git, chemin dans
-  `.env` (`JWT_PRIVATE_KEY_PATH`). En ligne : Secrets Manager (spec 004).
+  `.env` (`JWT_PRIVATE_KEY_PATH`). En ligne : Secrets Manager (spec 005).
 
 ## R4. Gateway (BFF)
 
@@ -53,7 +53,7 @@ dans l'historique git, commit `54aee8c`).
   routes `/auth/*` sont relayées vers `identity` avec leurs cookies. L'OpenAPI 3.1 unique est
   généré depuis ces contrôleurs (`pnpm api:generate`).
 - **Justification** : un contrat public stable et lisible (FR-003) ; chaque service revérifie le
-  jeton (défense en profondeur) ; le mobile (spec 005) réutilise le même contrat.
+  jeton (défense en profondeur) ; le mobile (spec 006) réutilise le même contrat.
 - **Alternatives écartées** : proxy générique par préfixe d'URL (contrat public implicite, OpenAPI
   à fusionner) ; jeton de service interne à la place du jeton utilisateur (perte du contexte
   utilisateur dans `knowledge`).
@@ -84,9 +84,9 @@ dans l'historique git, commit `54aee8c`).
   `@confluentinc/kafka-javascript` (API compatible KafkaJS).
 - **Événement réel de cette spec** : `knowledge.document.indexed` (v1) à chaque document indexé
   ou remplacé, `knowledge.document.removed` (v1) à chaque retrait. Aucun consommateur métier
-  encore (le premier arrive en spec 002) : un test d'intégration consomme et vérifie
+  encore (le premier arrive en spec 003) : un test d'intégration consomme et vérifie
   l'idempotence.
-- **Justification** : le socle d'événements est exigé par FR-020 et servira dès la spec 002 ;
+- **Justification** : le socle d'événements est exigé par FR-020 et servira dès la spec 003 ;
   l'outbox garantit qu'un événement n'est ni perdu ni publié sans sa donnée.
 - **Alternatives écartées** : publier directement après le commit (perte possible) ; Debezium /
   CDC (un service de plus, lourd pour la démo) ; un topic par type (prolifération).
@@ -148,7 +148,7 @@ dans l'historique git, commit `54aee8c`).
   hors périmètre n'entre dans le contexte (SC-005). Le code existant (`PassageStore`, indexeur
   idempotent) est conservé.
 - **Alternatives écartées** : dense seul (rate les termes exacts) ; filtre après coup (fuite
-  possible, mauvais rappel) ; OpenSearch (service AWS de plus, question tranchée en spec 004 pour
+  possible, mauvais rappel) ; OpenSearch (service AWS de plus, question tranchée en spec 005 pour
   l'hébergement).
 
 ## R10. Agent procédures et citations
@@ -176,7 +176,7 @@ dans l'historique git, commit `54aee8c`).
   + validation Zod), utilisable par le web et le mobile ; la réécriture `/api/*` de Next.js est
   vérifiée pour ne pas bufferiser.
 - **Justification** : POST (la question n'apparaît pas dans les URL ni les journaux) ; un seul
-  utilitaire pour web et mobile (FR-003, spec 005).
+  utilitaire pour web et mobile (FR-003, spec 006).
 - **Alternatives écartées** : `EventSource` (GET seulement, pas d'en-tête `Authorization`) ;
   WebSocket (bidirectionnel inutile, plus complexe derrière l'ALB et la réécriture Next).
 
@@ -198,7 +198,7 @@ dans l'historique git, commit `54aee8c`).
   `llm-gateway` crée un span par appel de modèle (attributs `gen_ai.*` : système `aws.bedrock`,
   modèle, jetons ; plus `hotelia.feature`, `hotelia.role`, `hotelia.cost_usd`). Export OTLP vers
   **Jaeger** dans Docker Compose en local ; vers CloudWatch / AgentCore Observability en ligne
-  (spec 004). `tracing.ts` de `packages/llm` n'importe plus que `@opentelemetry/api`.
+  (spec 005). `tracing.ts` de `packages/llm` n'importe plus que `@opentelemetry/api`.
 - **Justification** : SC-009 vérifiable en local sans compte cloud ; même instrumentation en
   ligne ; Langfuse retiré (principe XI).
 - **Alternatives écartées** : journaux corrélés seulement (pas de vue de bout en bout) ;
@@ -211,7 +211,7 @@ dans l'historique git, commit `54aee8c`).
   `/auth/*`. `llm-gateway` : limiteur par modèle (requêtes / minute) en mémoire.
 - **Justification** : FR-013 ; un seul processus par service en local et en démo.
 - **Alternatives écartées** : Redis (retiré du socle ; à réintroduire seulement si plusieurs
-  instances d'un service tournent, décision de la spec 004).
+  instances d'un service tournent, décision de la spec 005).
 
 ## R15. Accès AWS en développement
 
@@ -250,7 +250,7 @@ dans l'historique git, commit `54aee8c`).
 
 ## R18. Écart mobile (principe XII)
 
-- **Décision** : web seulement dans cette spec ; l'écran mobile de 1.1 est une tâche de la spec 005 ;
+- **Décision** : web seulement dans cette spec ; l'écran mobile de 1.1 est une tâche de la spec 006 ;
   `streamProcedureAnswer()` et les schémas SSE sont écrits pour être réutilisés tels quels.
 - **Justification** : décision du développeur du 2026-12-17 (FR-021) ; voir Complexity Tracking.
 

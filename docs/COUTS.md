@@ -3,7 +3,7 @@
 Remplace `docs/GRATUITE.md` depuis le 17 décembre 2026 : le projet est passé au 100 % AWS
 (constitution, principes IV et X). Les prix et les offres changent souvent : revérifie chaque
 ligne dans la console AWS ou le calculateur de prix au moment de t'en servir. Les montants
-ci-dessous sont des **ordres de grandeur**, à remplacer par les coûts mesurés (spec 004).
+ci-dessous sont des **ordres de grandeur**, à remplacer par les coûts mesurés (spec 005).
 
 ## Le compte AWS
 - Un compte créé depuis le 15 juillet 2025 a droit à l'offre gratuite actuelle : **jusqu'à 200 $

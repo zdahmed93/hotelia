@@ -236,7 +236,7 @@ vérifier la langue des réponses et la présence des citations.
   parcours (point d'entrée, identité, accès aux modèles d'IA, connaissance) portent de la
   logique dans cette spec.
 - **FR-021**: Cette spec livre l'assistant sur le **web seulement**. L'écran mobile de
-  l'assistant (fonctionnalité marquée 📱) arrive avec l'app mobile en spec 005 ; l'écart au
+  l'assistant (fonctionnalité marquée 📱) arrive avec l'app mobile en spec 006 ; l'écart au
   principe XII de la constitution est justifié dans le plan. Le contrat d'échange (FR-003) est
   conçu dès maintenant pour être utilisé tel quel par le mobile.
 
@@ -280,7 +280,7 @@ vérifier la langue des réponses et la présence des citations.
 ## Assumptions
 
 - Les documents sont les ~15 procédures fictives générées par le projet ; le dépôt d'un PDF par le
-  directeur, avec indexation en tâche de fond, est hors périmètre (prévu en spec 008).
+  directeur, avec indexation en tâche de fond, est hors périmètre (prévu en spec 009).
 - Une question est traitée seule : pas de conversation à plusieurs tours ni de mémoire des
   questions précédentes dans cette spec ; questions et réponses ne sont pas conservées au-delà
   de l'affichage.
@@ -288,9 +288,9 @@ vérifier la langue des réponses et la présence des citations.
   autorisés, quelle que soit la marque de l'hôtel.
 - Les questions sont limitées à 500 caractères et à 10 par minute et par utilisateur ; ces
   valeurs sont réglables.
-- Le parcours fonctionne en local ; son déploiement en ligne fait l'objet de la spec 004.
+- Le parcours fonctionne en local ; son déploiement en ligne fait l'objet de la spec 005.
 - Mobile : décision du développeur du 2026-12-17 — web seul dans cette spec, écran mobile en
-  spec 005 (FR-021).
+  spec 006 (FR-021).
 - Les rôles et les règles de connexion actuels (5 comptes de démo, mot de passe de démo, durées
   de session) sont repris tels quels.
 - L'accès aux modèles d'IA en développement suppose le compte AWS du développeur (constitution,

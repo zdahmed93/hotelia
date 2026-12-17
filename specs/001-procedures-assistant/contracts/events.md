@@ -43,6 +43,6 @@ l'outbox et à la lecture par chaque consommateur :
 { "documentId": "old-procedure", "version": "v1.0" }
 ```
 
-Consommateurs : aucun en production dans cette spec (le premier est prévu en spec 002) ; un test
+Consommateurs : aucun en production dans cette spec (le premier est prévu en spec 003) ; un test
 d'intégration consomme `hotelia.knowledge` deux fois le même événement et vérifie qu'un seul
 effet est enregistré (`processed_events`).

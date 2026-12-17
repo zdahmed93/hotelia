@@ -31,13 +31,13 @@ Dans chaque service : `src/`, `src/db/schema.ts`, `drizzle/` (migrations **gén�
 
 **Purpose**: dépôt prêt à accueillir les services ; rien de métier.
 
-- [ ] T001 Ajouter `services/*` aux workspaces dans `pnpm-workspace.yaml` et aux tâches dans `turbo.json` (dev, test, typecheck) ; ajouter les scripts racine `dev:core`, `keys:generate`, `evals`, `evals:smoke` dans `package.json`
-- [ ] T002 [P] Mettre à jour `docker-compose.yml` : ajouter Kafka KRaft un nœud (`apache/kafka`, port 9092, volume) et Jaeger all-in-one (OTLP 4318, UI 16686) ; retirer Redis et le profil `observability` (Langfuse, ClickHouse, SeaweedFS) et leurs volumes
-- [ ] T003 [P] Écrire `docker/postgres/init/10-service-schemas.sql` : un schéma et un rôle de connexion par service (`identity`, `knowledge`, `llm_gateway`, `guests`, `operations`, `insights`, `distribution`, `approvals`, `orchestrator`), chaque rôle propriétaire de son seul schéma (research R5)
-- [ ] T004 [P] Réécrire `.env.example` : variables par service (`*_DATABASE_URL` avec le rôle du service, ports), `JWT_PRIVATE_KEY_PATH`, `JWT_PUBLIC_JWKS_URL`, `KNOWLEDGE_LINK_SECRET`, `KAFKA_BROKERS`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `AWS_PROFILE=hotelia`, `AWS_REGION=eu-central-1`, `LLM_<ROLE>` et `LLM_<ROLE>_FALLBACKS` (identifiants Bedrock), `LLM_RECORD_MODE` ; retirer Mistral, Groq, Google, OpenRouter, Ollama, Langfuse, Redis
-- [ ] T005 [P] Créer `tooling/scripts/generate-jwt-keys.mjs` (paire ES256 en PEM dans `.keys/`, ignoré par git) et ajouter `.keys/` à `.gitignore`
-- [ ] T006 [P] Mettre à jour les règles d'architecture d'`eslint.config.js` et leurs tests dans `tooling/eslint/` : SDK AWS et `@langchain/aws` seulement dans `packages/llm/src/providers/` ; `@opentelemetry/sdk-*` seulement dans `packages/service-kit/src/tracing.ts` ; aucun import d'un service par un autre (`services/*` ne s'importent pas entre eux) ; retirer les règles Langfuse
-- [ ] T007 [P] Mettre à jour `.github/workflows/ci.yml` : services Kafka et Qdrant en plus de Postgres, script d'init des schémas, `LLM_RECORD_MODE=replay`, aucune variable AWS ; contrôle « contrat d'API à jour » sur l'OpenAPI de la gateway
+- [X] T001 Ajouter `services/*` aux workspaces dans `pnpm-workspace.yaml` et aux tâches dans `turbo.json` (dev, test, typecheck) ; ajouter les scripts racine `dev:core`, `keys:generate`, `evals`, `evals:smoke` dans `package.json`
+- [X] T002 [P] Mettre à jour `docker-compose.yml` : ajouter Kafka KRaft un nœud (`apache/kafka`, port 9092, volume) et Jaeger all-in-one (OTLP 4318, UI 16686) ; retirer Redis et le profil `observability` (Langfuse, ClickHouse, SeaweedFS) et leurs volumes
+- [X] T003 [P] Écrire `docker/postgres/init/10-service-schemas.sql` : un schéma et un rôle de connexion par service (`identity`, `knowledge`, `llm_gateway`, `guests`, `operations`, `insights`, `distribution`, `approvals`, `orchestrator`), chaque rôle propriétaire de son seul schéma (research R5)
+- [X] T004 [P] Réécrire `.env.example` : variables par service (`*_DATABASE_URL` avec le rôle du service, ports), `JWT_PRIVATE_KEY_PATH`, `JWT_PUBLIC_JWKS_URL`, `KNOWLEDGE_LINK_SECRET`, `KAFKA_BROKERS`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `AWS_PROFILE=hotelia`, `AWS_REGION=eu-central-1`, `LLM_<ROLE>` et `LLM_<ROLE>_FALLBACKS` (identifiants Bedrock), `LLM_RECORD_MODE` ; retirer Mistral, Groq, Google, OpenRouter, Ollama, Langfuse, Redis
+- [X] T005 [P] Créer `tooling/scripts/generate-jwt-keys.mjs` (paire ES256 en PEM dans `.keys/`, ignoré par git) et ajouter `.keys/` à `.gitignore`
+- [X] T006 [P] Mettre à jour les règles d'architecture d'`eslint.config.js` et leurs tests dans `tooling/eslint/` : SDK AWS et `@langchain/aws` seulement dans `packages/llm/src/providers/` ; `@opentelemetry/sdk-*` seulement dans `packages/service-kit/src/tracing.ts` ; aucun import d'un service par un autre (`services/*` ne s'importent pas entre eux) ; retirer les règles Langfuse
+- [X] T007 [P] Mettre à jour `.github/workflows/ci.yml` : services Kafka et Qdrant en plus de Postgres, script d'init des schémas, `LLM_RECORD_MODE=replay`, aucune variable AWS ; contrôle « contrat d'API à jour » sur l'OpenAPI de la gateway
 
 ---
 

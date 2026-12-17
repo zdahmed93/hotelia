@@ -43,7 +43,7 @@ ou document est visible si `role ∈ roles` **et** (`brand` est nul **ou** `bran
 
 | Table | Colonnes clés | Règles |
 |---|---|---|
-| `model_calls` | `id`, `trace_id`, `role`, `model_id`, `feature` (ex. `1.1`), `hotel_id` nullable, `input_tokens`, `output_tokens`, `cost_usd` (numeric), `latency_ms`, `outcome` (`ok`/`fallback`/`error`/`replayed`), `created_at` | jamais de texte de prompt ni de réponse (pas de données personnelles) ; sert à l'écran « Modèles » (spec 013) |
+| `model_calls` | `id`, `trace_id`, `role`, `model_id`, `feature` (ex. `1.1`), `hotel_id` nullable, `input_tokens`, `output_tokens`, `cost_usd` (numeric), `latency_ms`, `outcome` (`ok`/`fallback`/`error`/`replayed`), `created_at` | jamais de texte de prompt ni de réponse (pas de données personnelles) ; sert à l'écran « Modèles » (spec 014) |
 
 Les enregistrements de réponses (`LLM_RECORD_MODE`) restent des fichiers (`.llm-recordings/`,
 clé = hachage de la requête normalisée), comme aujourd'hui.

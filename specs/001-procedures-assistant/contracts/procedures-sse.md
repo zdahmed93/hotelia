@@ -3,7 +3,7 @@
 Format Server-Sent Events : une ligne `event: <type>`, une ligne `data: <JSON>`, une ligne vide.
 Chaque `data` est validé par `procedureStreamEventSchema` (union discriminée Zod sur `type`, dans
 `packages/shared`) côté serveur avant émission et côté client à la lecture
-(`streamProcedureAnswer()` de `packages/api-client`, réutilisé par le mobile en spec 005).
+(`streamProcedureAnswer()` de `packages/api-client`, réutilisé par le mobile en spec 006).
 
 | `type` | `data` | Quand |
 |---|---|---|
