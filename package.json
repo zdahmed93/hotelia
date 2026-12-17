@@ -9,6 +9,7 @@
   "scripts": {
     "prepare": "lefthook install",
     "dev": "turbo run dev",
+    "dev:core": "turbo run dev --filter=@hotelia/gateway --filter=@hotelia/identity --filter=@hotelia/llm-gateway --filter=@hotelia/knowledge --filter=@hotelia/web",
     "build": "turbo run build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json && turbo run typecheck",
@@ -16,6 +17,7 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "keys:generate": "node tooling/scripts/generate-jwt-keys.mjs",
     "llm:check": "pnpm --filter @hotelia/llm llm:check",
     "db:generate": "pnpm --filter @hotelia/db db:generate",
     "db:migrate": "pnpm --filter @hotelia/db db:migrate",
@@ -25,7 +27,9 @@
     "fixtures:audio": "pnpm --filter @hotelia/fixtures fixtures:audio",
     "rag:reindex": "pnpm --filter @hotelia/rag rag:reindex",
     "api:generate": "pnpm --filter @hotelia/api openapi:export && pnpm --filter @hotelia/api-client generate",
-    "e2e": "pnpm --filter @hotelia/web e2e"
+    "e2e": "pnpm --filter @hotelia/web e2e",
+    "evals": "pnpm --filter @hotelia/evals evals",
+    "evals:smoke": "pnpm --filter @hotelia/evals evals:smoke"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

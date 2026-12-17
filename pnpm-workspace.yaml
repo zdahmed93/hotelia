@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - services/*
 
 # Supply chain: never install a version published less than a day ago (pnpm 12 default, set
 # explicitly so it does not depend on the pnpm version). Prefer an older version over adding

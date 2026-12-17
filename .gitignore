@@ -16,6 +16,8 @@ apps/mobile/ios/
 *.aab
 *.jks
 *.keystore
+# JWT signing keys (pnpm keys:generate): never committed
+.keys/
 test-results/
 
 # Secrets

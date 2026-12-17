@@ -1,9 +1,0 @@
-{
-  "identities": [
-    {
-      "name": "langfuse",
-      "credentials": [{ "accessKey": "seaweedfs", "secretKey": "seaweedfssecret" }],
-      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
-    }
-  ]
-}

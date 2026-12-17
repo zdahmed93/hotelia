@@ -8,51 +8,80 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 /**
- * Architecture boundaries (CLAUDE.md, ADR 0001):
- * - provider SDKs only in packages/llm/src/providers/;
- * - Langfuse / OpenTelemetry only in packages/llm/src/tracing.ts;
- * - no LLM layer in the client apps (no provider key may ever reach web or mobile);
- * - no fixtures generator in agents and servers: it carries the ground truth of the evals
+ * Architecture boundaries (constitution, .specify/memory/constitution.md):
+ * - model SDKs (AWS SDK, LangChain for Bedrock) only in packages/llm/src/providers/ (IV); the
+ *   providers removed by the constitution stay listed so they cannot come back by mistake;
+ * - the OpenTelemetry SDK only in packages/service-kit/src/tracing.ts (XI); the OpenTelemetry
+ *   API (spans, context) is allowed on the server side; Langfuse is gone;
+ * - a service never imports another service, and a package never imports a service (III);
+ * - no LLM layer and no tracing in the client apps (VIII);
+ * - no fixtures generator in agents and services: it carries the ground truth of the evals
  *   (attack labels, expected answers). Only its light catalogue is allowed there.
  */
-const providerSdks = {
+const modelSdks = {
   group: [
+    '@langchain/aws',
+    '@aws-sdk/*',
     '@langchain/mistralai',
     '@langchain/groq',
     '@langchain/google-genai',
     '@langchain/google-*',
     '@langchain/openai',
     '@langchain/ollama',
-    '@langchain/aws',
     '@mistralai/*',
     'groq-sdk',
     '@google/genai',
     '@google/generative-ai',
     'openai',
     'ollama',
-    '@aws-sdk/*',
   ],
   message:
-    'Provider SDKs are only allowed in packages/llm/src/providers/. Ask for a model by role through @hotelia/llm.',
+    'Model SDKs are only allowed in packages/llm/src/providers/. Ask for a model by role through @hotelia/llm.',
 };
 
-const tracingLibs = {
-  group: ['langfuse', 'langfuse-*', '@langfuse/*', '@opentelemetry/*'],
+const tracingSdk = {
+  group: [
+    '@opentelemetry/sdk-*',
+    '@opentelemetry/exporter-*',
+    '@opentelemetry/instrumentation*',
+    '@opentelemetry/auto-instrumentations-*',
+    '@opentelemetry/resources',
+    'langfuse',
+    'langfuse-*',
+    '@langfuse/*',
+  ],
   message:
-    'Tracing is configured only in packages/llm/src/tracing.ts. Call initTracing() from @hotelia/llm at startup.',
+    'The OpenTelemetry SDK is configured only in packages/service-kit/src/tracing.ts (bootstrapService). Use @opentelemetry/api for spans.',
+};
+
+const langfuse = {
+  group: ['langfuse', 'langfuse-*', '@langfuse/*'],
+  message: 'Langfuse was removed by the constitution (XI): traces go through OpenTelemetry.',
+};
+
+const clientTracing = {
+  group: ['@opentelemetry/*'],
+  message: 'Client apps do not trace: tracing starts at the gateway.',
+};
+
+const services = {
+  regex:
+    '^@hotelia/(gateway|identity|llm-gateway|knowledge|guests|operations|insights|distribution|approvals|orchestrator)(/.*)?$',
+  message:
+    'A service never imports another service, and a package never imports a service: call it over HTTP or through events (constitution III).',
 };
 
 const llmLayer = {
   group: ['@hotelia/llm', '@hotelia/llm/*'],
   message:
-    'Client apps never call an LLM: every AI call goes through the API (@hotelia/api-client).',
+    'Client apps never call an LLM: every AI call goes through the gateway (@hotelia/api-client).',
 };
 
 /** Exactly the package root: `@hotelia/fixtures/catalog` stays allowed. */
 const fixturesGenerator = {
   regex: '^@hotelia/fixtures$',
   message:
-    'Agents and servers never import the fixtures generator: it holds the ground truth of the evals. Use @hotelia/fixtures/catalog or the generated data files (never generated/eval/).',
+    'Agents and services never import the fixtures generator: it holds the ground truth of the evals. Use @hotelia/fixtures/catalog or the generated data files (never generated/eval/).',
 };
 
 /** Dynamic `import('@hotelia/fixtures')`: the catalogue subpath stays allowed. */
@@ -111,8 +140,8 @@ export default defineConfig(
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
-      'no-restricted-imports': restrict(providerSdks, tracingLibs),
-      'no-restricted-syntax': restrictDynamic(providerSdks, tracingLibs),
+      'no-restricted-imports': restrict(modelSdks, tracingSdk, services),
+      'no-restricted-syntax': restrictDynamic(modelSdks, tracingSdk),
     },
   },
   {
@@ -129,38 +158,38 @@ export default defineConfig(
   {
     files: ['packages/llm/src/providers/**'],
     rules: {
-      'no-restricted-imports': restrict(tracingLibs),
-      'no-restricted-syntax': restrictDynamic(tracingLibs),
+      'no-restricted-imports': restrict(tracingSdk, services),
+      'no-restricted-syntax': restrictDynamic(tracingSdk),
     },
   },
+  // TEMPORARY (spec 001): the old Langfuse tracing of packages/llm stays until task T035 rewrites
+  // it on @opentelemetry/api only. T035 removes this block.
   {
     files: ['packages/llm/src/tracing.ts'],
     rules: {
-      'no-restricted-imports': restrict(providerSdks),
-      'no-restricted-syntax': restrictDynamic(providerSdks),
+      'no-restricted-imports': restrict(modelSdks, services),
+      'no-restricted-syntax': restrictDynamic(modelSdks),
     },
   },
   {
-    files: [
-      'apps/api/src/**',
-      'apps/worker/src/**',
-      'apps/mcp-server/src/**',
-      'apps/third-party-agent/src/**',
-      'packages/agents/**',
-    ],
+    files: ['packages/service-kit/src/tracing.ts'],
     rules: {
-      'no-restricted-imports': restrict(providerSdks, tracingLibs, fixturesGenerator),
-      'no-restricted-syntax': [
-        ...restrictDynamic(providerSdks, tracingLibs),
-        fixturesGeneratorDynamic,
-      ],
+      'no-restricted-imports': restrict(modelSdks, langfuse, services),
+      'no-restricted-syntax': restrictDynamic(modelSdks, langfuse),
+    },
+  },
+  {
+    files: ['services/*/src/**', 'apps/third-party-agent/src/**', 'packages/agents/**'],
+    rules: {
+      'no-restricted-imports': restrict(modelSdks, tracingSdk, services, fixturesGenerator),
+      'no-restricted-syntax': [...restrictDynamic(modelSdks, tracingSdk), fixturesGeneratorDynamic],
     },
   },
   {
     files: ['apps/web/**', 'apps/mobile/**'],
     rules: {
-      'no-restricted-imports': restrict(providerSdks, tracingLibs, llmLayer),
-      'no-restricted-syntax': restrictDynamic(providerSdks, tracingLibs, llmLayer),
+      'no-restricted-imports': restrict(modelSdks, clientTracing, llmLayer, services),
+      'no-restricted-syntax': restrictDynamic(modelSdks, clientTracing, llmLayer),
     },
   },
   prettier,

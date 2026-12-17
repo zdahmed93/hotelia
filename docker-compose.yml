@@ -1,7 +1,7 @@
-# Local development infrastructure. `docker compose up -d` starts Postgres, Qdrant, Redis and
-# Mailpit. `docker compose --profile observability up -d` adds a self-hosted Langfuse (heavy:
-# ClickHouse + S3 storage); by default the project uses Langfuse Cloud (Hobby).
-# Ollama is NOT here: it runs natively on the Mac (Docker on macOS has no Metal GPU access).
+# Local development infrastructure (constitution: "Local et CI"). `docker compose up -d` starts
+# Postgres (one schema and one role per service), Kafka (KRaft, single node), Qdrant, Mailpit
+# and Jaeger (local OTLP trace collector; CloudWatch is the online target).
+# The services themselves run as Node processes on the host (`pnpm dev`).
 # Ports are bound to 127.0.0.1: nothing is exposed to the local network.
 
 name: hotelia
@@ -15,17 +15,53 @@ services:
       POSTGRES_DB: hotelia
     ports:
       # HOTELIA_PG_PORT: host port, for machines where a native Postgres already uses 5432 (set
-      # it in .env, and use the same port in DATABASE_URL and ANALYTICS_DATABASE_URL).
+      # it in .env, and use the same port in every *_DATABASE_URL).
       - '127.0.0.1:${HOTELIA_PG_PORT:-5432}:5432'
     volumes:
       # Postgres 18+ images keep PGDATA under /var/lib/postgresql/<major>/docker.
       - postgres-data:/var/lib/postgresql
+      # Runs once, on a new volume: test database, service schemas and roles.
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U hotelia -d hotelia']
       interval: 5s
       timeout: 3s
       retries: 20
+
+  kafka:
+    image: apache/kafka:4.3.1
+    environment:
+      # Single node acting as broker and controller (KRaft, no ZooKeeper).
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      # The services run on the host: they reach the broker on localhost.
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+      # Keep the JVM small on a laptop.
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    ports:
+      - '127.0.0.1:9092:9092'
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          '/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1',
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
 
   qdrant:
     image: qdrant/qdrant:v1.20.2
@@ -36,18 +72,6 @@ services:
       - qdrant-data:/qdrant/storage
     healthcheck:
       test: ['CMD-SHELL', 'bash -c ":> /dev/tcp/127.0.0.1/6333" || exit 1']
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
-  redis:
-    image: redis:8.8.4
-    ports:
-      - '127.0.0.1:6379:6379'
-    volumes:
-      - redis-data:/data
-    healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
       timeout: 3s
       retries: 20
@@ -63,93 +87,15 @@ services:
       timeout: 3s
       retries: 20
 
-  # ---- Optional self-hosted Langfuse (profile "observability") ----
-  # Local development only: the secrets below are fixed placeholders, never reuse them online.
-  # UI on http://localhost:3001; then set LANGFUSE_HOST=http://localhost:3001 and the keys of a
-  # project created in that UI.
-  langfuse-web:
-    profiles: [observability]
-    image: langfuse/langfuse:4.85.0
-    depends_on: &langfuse-deps
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      clickhouse:
-        condition: service_healthy
-      langfuse-s3:
-        condition: service_started
+  # Local trace collector and UI (constitution XI, 1.1.0): OTLP over HTTP on 4318, UI on 16686.
+  # In-memory storage: traces are lost when the container stops.
+  jaeger:
+    image: jaegertracing/jaeger:2.20.0
     ports:
-      - '127.0.0.1:3001:3000'
-    environment: &langfuse-env
-      DATABASE_URL: postgresql://hotelia:hotelia@postgres:5432/langfuse
-      NEXTAUTH_URL: http://localhost:3001
-      NEXTAUTH_SECRET: local-dev-only-nextauth-secret
-      SALT: local-dev-only-salt
-      ENCRYPTION_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
-      TELEMETRY_ENABLED: 'false'
-      CLICKHOUSE_URL: http://clickhouse:8123
-      CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
-      CLICKHOUSE_USER: clickhouse
-      CLICKHOUSE_PASSWORD: clickhouse
-      CLICKHOUSE_CLUSTER_ENABLED: 'false'
-      REDIS_CONNECTION_STRING: redis://redis:6379
-      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
-      LANGFUSE_S3_EVENT_UPLOAD_REGION: us-east-1
-      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: seaweedfs
-      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: seaweedfssecret
-      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-s3:8333
-      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: 'true'
-      LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
-
-  langfuse-worker:
-    profiles: [observability]
-    image: langfuse/langfuse-worker:4.85.0
-    depends_on: *langfuse-deps
-    environment: *langfuse-env
-
-  clickhouse:
-    profiles: [observability]
-    image: clickhouse/clickhouse-server:26.10.12
-    environment:
-      CLICKHOUSE_DB: default
-      CLICKHOUSE_USER: clickhouse
-      CLICKHOUSE_PASSWORD: clickhouse
-    volumes:
-      - clickhouse-data:/var/lib/clickhouse
-    healthcheck:
-      test:
-        ['CMD-SHELL', 'wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1']
-      interval: 5s
-      timeout: 3s
-      retries: 30
-
-  # S3-compatible storage for Langfuse events (SeaweedFS, as recommended by Langfuse; MinIO no
-  # longer publishes community images). The bucket is created by langfuse-s3-init.
-  langfuse-s3:
-    profiles: [observability]
-    image: chrislusf/seaweedfs:4.55
-    command: server -s3 -s3.config=/etc/seaweedfs/s3.json -dir=/data
-    volumes:
-      - ./docker/langfuse/s3.json:/etc/seaweedfs/s3.json:ro
-      - langfuse-s3-data:/data
-
-  langfuse-s3-init:
-    profiles: [observability]
-    image: chrislusf/seaweedfs:4.55
-    depends_on:
-      langfuse-s3:
-        condition: service_started
-    entrypoint: ['/bin/sh', '-c']
-    command:
-      - |
-        until echo "s3.bucket.list" | weed shell -master=langfuse-s3:9333 >/dev/null 2>&1; do sleep 2; done
-        echo "s3.bucket.create -name langfuse" | weed shell -master=langfuse-s3:9333 || true
-    restart: 'no'
+      - '127.0.0.1:4318:4318'
+      - '127.0.0.1:16686:16686'
 
 volumes:
   postgres-data:
+  kafka-data:
   qdrant-data:
-  redis-data:
-  clickhouse-data:
-  langfuse-s3-data:
