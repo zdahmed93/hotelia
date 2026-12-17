@@ -51,6 +51,7 @@
       "Bash(git restore:*)",
       "Bash(git stash:*)",
       "Bash(git tag:*)",
+      "Bash(git rm:*)",
       "Bash(git -C *)",
       "Bash(git -c *)",
       "Bash(gh pr:*)",

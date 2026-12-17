@@ -22,7 +22,7 @@ Hard constraints:
   `Constants.expoConfig.hostUri` in development; provide `pnpm mobile:tunnel` (Expo `--tunnel` +
   a free Cloudflare quick tunnel to the API) for corporate Wi-Fi with client isolation, and a
   Diagnostic screen showing the URL in use.
-- Use only `packages/api-client` (generated from the NestJS OpenAPI) and TanStack Query for
+- Use only `packages/api-client` (generated from the OpenAPI of the `gateway` service) and TanStack Query for
   data; never hand-write `fetch` calls to the API, never put an LLM key or any secret in the app
   (`EXPO_PUBLIC_*` variables are public).
 - Tokens in `expo-secure-store`; automatic refresh; logout on refresh failure.

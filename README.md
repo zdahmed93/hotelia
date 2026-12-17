@@ -62,6 +62,13 @@ spécification : [`docs/SPEC.md`](docs/SPEC.md).
 
 ## État du projet
 
+> **Changement de cap (17 décembre 2026).** Le projet suit désormais **Spec Kit** et vise une
+> architecture **microservices 100 % AWS** : Kafka, Amazon Bedrock seul fournisseur de modèles,
+> Bedrock AgentCore, déploiement sur des services AWS gérés. Les règles et leurs justifications
+> sont dans la constitution ([`.specify/memory/constitution.md`](.specify/memory/constitution.md)).
+> La suite de ce README décrit encore le code actuel (API unique, couche LLM multi-fournisseur
+> gratuite) ; il sera réécrit à la fin de la spec 001, qui fait la migration.
+
 **Phases 0 et 1 terminées : fondations, couche LLM multi-fournisseur et données fictives.** Les fonctionnalités
 métier des pôles 1 à 5 sont **à venir** : voir [`docs/ROADMAP.md`](docs/ROADMAP.md)
 (phase 2 : assistant procédures, phase 3 : avis et file de
@@ -131,7 +138,7 @@ packages/
   llm/          couche LLM multi-fournisseur (seule porte d'entrée vers les modèles)
 tooling/        tests des règles ESLint d'architecture, environnement des tests de base
 docker/         scripts d'initialisation Postgres, configuration Langfuse auto-hébergé
-docs/           fonctionnalités, spécification, roadmap, ADR, offres gratuites
+docs/           fonctionnalités, spécification, roadmap, coûts
 .github/        workflow de CI
 docker-compose.yml   Postgres, Qdrant, Redis, Mailpit (+ Langfuse en profil optionnel)
 ```
@@ -143,7 +150,8 @@ Les dossiers `apps/mobile`, `apps/worker`, `apps/mcp-server`, `packages/agents`,
 
 Le projet se développe et se démontre pour **0 €**. Le profil `free` est le profil par défaut,
 et chaque phase est acceptée avec lui. AWS (Bedrock, AgentCore, EventBridge) n'est jamais
-requis. Détail de chaque offre : [`docs/GRATUITE.md`](docs/GRATUITE.md).
+requis. *(Règle remplacée le 17 décembre 2026 : voir la constitution et
+[`docs/COUTS.md`](docs/COUTS.md).)*
 
 ### Profil `free`
 
@@ -176,7 +184,7 @@ Relevées en **novembre 2026** ; ces offres changent souvent, à revérifier dan
 Pour économiser ces quotas : limiteur de débit côté client (on attend plutôt que de recevoir
 un 429), retry avec backoff puis bascule, quota restant lu dans les en-têtes (Groq, Mistral) ou
 compté localement dans Redis (Google, OpenRouter), et mode rejeu pour les tests et les démos.
-Décision complète : [ADR 0001](docs/adr/0001-llm-multi-fournisseur.md).
+Décision d'origine : ADR 0001, remplacé par la constitution (consultable dans l'historique git).
 
 ### Mesures
 
@@ -297,7 +305,7 @@ LLM_PROFILE=mixed pnpm llm:check                       # Claude sur Bedrock pour
   `LLM_STT=groq:whisper-large-v3`).
 
 Ajouter un fournisseur = un fichier dans `packages/llm/src/providers/` et une entrée dans le
-registre. Pourquoi et comment : [ADR 0001](docs/adr/0001-llm-multi-fournisseur.md).
+registre (règle d'origine, remplacée par « Bedrock seul fournisseur » dans la constitution).
 
 ## Choix de sécurité
 
@@ -353,9 +361,10 @@ rejeu et le contrat commun des fournisseurs (avec `fake`).
 | [`DEMARRAGE.md`](DEMARRAGE.md) | guide d'installation pas à pas (français) : outils, clés gratuites, `.env` |
 | [`docs/FONCTIONNALITES.md`](docs/FONCTIONNALITES.md) | les fonctionnalités vues par les utilisateurs |
 | [`docs/SPEC.md`](docs/SPEC.md) | spécification produit et technique |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | phases et critères d'acceptation |
-| [`docs/GRATUITE.md`](docs/GRATUITE.md) | offres gratuites utilisées et leurs limites |
-| [`docs/adr/`](docs/adr/) | décisions d'architecture (ADR 0001 : couche LLM multi-fournisseur) |
+| [`.specify/memory/constitution.md`](.specify/memory/constitution.md) | constitution : principes, contraintes, méthode, décisions transverses |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | ordre des specs à écrire (Spec Kit) |
+| [`docs/COUTS.md`](docs/COUTS.md) | crédits et coûts AWS, ce qui reste gratuit |
+| `specs/` | une spec Spec Kit par fonctionnalité (spec, plan, recherche, contrats, tâches) |
 
 Les documents de pilotage de `docs/` sont en français.
 

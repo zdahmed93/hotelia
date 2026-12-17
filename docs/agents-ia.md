@@ -9,9 +9,13 @@ chaque outil le 25 novembre 2026 ; ces outils évoluent vite, revérifier en cas
 ## Ce qui est commun à tous les agents
 | Fichier | Rôle | Lu par |
 |---|---|---|
-| `AGENTS.md` | règles du projet (non négociables, stack, structure, commandes, façon de travailler) | Codex, Antigravity, Vibe ; Claude Code via `@AGENTS.md` dans `CLAUDE.md` |
+| `.specify/memory/constitution.md` | constitution Spec Kit : principes non négociables, contraintes, méthode, gouvernance (prime sur le reste) | tous les agents, via `AGENTS.md` et les skills `speckit-*` |
+| `AGENTS.md` | consignes de travail (stack, structure, commandes, façon de travailler), renvoie à la constitution | Codex, Antigravity, Vibe ; Claude Code via `@AGENTS.md` dans `CLAUDE.md` |
 | `CLAUDE.md` | ce qui est propre à Claude Code (permissions, hooks, sous-agents, skills, MCP) | Claude Code |
-| `.agents/skills/*/SKILL.md` | procédures `phase`, `preflight`, `relecture`, `eval`, `write-adr` | Codex, Antigravity, Vibe (dossier de confiance) ; Claude Code via le lien `.claude/skills` |
+| `.agents/skills/*/SKILL.md` | skills Spec Kit `speckit-*` (générés) et procédures `preflight`, `relecture`, `eval`, `graphify` | Codex, Antigravity, Vibe (dossier de confiance) ; Claude Code via le lien `.claude/skills` |
+| `.vibe/skills/speckit-*` | skills Spec Kit générés pour Vibe | Vibe |
+| `.specify/` | modèles, scripts et configuration de Spec Kit (`specify`) | tous les agents, par les skills `speckit-*` |
+| `specs/NNN-<nom>/` | une spec par fonctionnalité : `spec.md`, `plan.md`, `research.md`, `contracts/`, `tasks.md` | tous les agents |
 | `.agents/rules/hotelia.md` | rappel toujours actif qui renvoie à `AGENTS.md` | Antigravity |
 | `lefthook.yml` | pre-commit : Prettier, ESLint, typecheck, refus d'un `.env` ou d'une clé d'API, taille de `AGENTS.md` | tout le monde (installé par `pnpm install`) |
 | `.agents/skills/graphify/`, `graphify-out/` | skill et graphe du code (Graphify) | tous les agents |
@@ -19,10 +23,32 @@ chaque outil le 25 novembre 2026 ; ces outils évoluent vite, revérifier en cas
 - **Taille de `AGENTS.md`** : Antigravity tronque un fichier de règles au-delà de 24 000 octets et
   Codex lit 32 Kio par défaut. Le pre-commit refuse un `AGENTS.md` de plus de 24 000 octets : les
   détails vont dans `docs/`.
-- **Skills** : elles citent des sous-agents de Claude Code (`code-reviewer`, `eval-designer`…) et
+- **Skills** : les skills maison citent des sous-agents de Claude Code (`code-reviewer`, `eval-designer`…) et
   des commandes `!` que seul Claude Code exécute. Un autre agent fait ces étapes lui-même.
 - **Le pre-commit ne remplace pas les réglages ci-dessous** : il vérifie un commit, il n'empêche pas
   un agent de commiter. C'est la configuration de chaque outil qui l'en empêche.
+
+## Spec Kit : méthode de travail
+Installé le 17 décembre 2026 (Spec Kit 1.4.8, https://github.com/github/spec-kit). Toute
+fonctionnalité suit `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks`
+→ `/speckit-analyze` → `/speckit-implement` (constitution, « Méthode de travail »).
+- **Installer la CLI** (une fois par machine) : `uv tool install specify-cli --from
+  git+https://github.com/github/spec-kit.git@vX.Y.Z` (tag d'une version publiée). Mise à jour :
+  même commande avec `--force` et le nouveau tag, puis `specify integration upgrade --force`
+  pour régénérer les skills ; relire le diff avant de le commiter.
+- **Intégrations installées** : `claude` (par défaut : skills dans `.claude/skills`, donc dans
+  `.agents/skills/` par le lien symbolique) et `vibe` (`.vibe/skills/`). Codex et Antigravity
+  lisent les mêmes skills dans `.agents/skills/` sans intégration propre. Scripts en bash
+  (`--script sh`).
+- **Extension git non installée**, volontairement : elle créerait des branches et des commits.
+  On travaille sur `main` et c'est le développeur qui commite. La spec active est pointée par
+  `.specify/feature.json` (local, non versionné) ou par `SPECIFY_FEATURE_DIRECTORY`.
+- **Fichiers générés** : `.specify/` (hors `memory/constitution.md`) et les skills `speckit-*` ne
+  se retouchent pas à la main ; ils sont exclus de Prettier (`.prettierignore`). Pour adapter un
+  modèle, passer par les surcharges de Spec Kit (`.specify/templates/overrides/`).
+- **Vibe** lit à la fois `.agents/skills/` et `.vibe/skills/` : chaque skill `speckit-*` y est
+  en double, avec le même nom. Vérifier avec `/` dans une session Vibe qu'une seule entrée
+  apparaît par commande ; sinon, ajouter `disabled_skills` dans `.vibe/config.toml`.
 
 ## Graphify : graphe du code
 Installé le 27 novembre 2026 (graphify 0.9.121, https://docs.graphify.com). Il transforme le code en
@@ -130,8 +156,8 @@ Vérifié avec Vibe 3.1.5 le 26 novembre 2026 (documentation : https://docs.mist
   `AGENTS.md`, ni `.agents/skills/`, ni `.vibe/config.toml` ; `vibe --trust` ne vaut que pour un
   lancement.
 - **Fichiers lus** (dossier de confiance) : `AGENTS.md`, du dossier courant jusqu'à la racine de
-  confiance (le plus proche gagne) ; skills de `./.agents/skills/`. `phase` n'est pas proposée au
-  modèle (`disable-model-invocation`). Configuration : `~/.vibe/config.toml`, puis
+  confiance (le plus proche gagne) ; skills de `./.agents/skills/` et de `./.vibe/skills/`.
+  Configuration : `~/.vibe/config.toml`, puis
   `.vibe/config.toml` du projet ; `vibe config schema` donne toutes les clés.
 - **Clé Mistral séparée** : créer une clé dédiée à Vibe (« Code > Vibe CLI » sur Le Chat ou dans la
   console), saisie par `vibe --setup` : elle est rangée dans le trousseau macOS, ou dans

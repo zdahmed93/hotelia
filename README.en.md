@@ -61,6 +61,13 @@ specification (French): [`docs/SPEC.md`](docs/SPEC.md).
 
 ## Project status
 
+> **Change of direction (17 December 2026).** The project now follows **Spec Kit** and targets a
+> **100 % AWS microservices** architecture: Kafka, Amazon Bedrock as the only model provider,
+> Bedrock AgentCore, deployment on managed AWS services. Rules and their rationale are in the
+> constitution ([`.specify/memory/constitution.md`](.specify/memory/constitution.md), French).
+> The rest of this README still describes the current code (single API, free multi-provider LLM
+> layer); it will be rewritten at the end of spec 001, which performs the migration.
+
 **Phases 0 and 1 done: foundations, multi-provider LLM layer and fictional data.** The business features of pillars 1
 to 5 are **planned**: see [`docs/ROADMAP.md`](docs/ROADMAP.md) (French; phase 2: procedures
 assistant, phase 3: reviews and approval queue, phase 4: MCP server
@@ -129,7 +136,7 @@ packages/
   llm/          multi-provider LLM layer (the only way to reach a model)
 tooling/        tests of the ESLint architecture rules, database test environment
 docker/         Postgres init scripts, self-hosted Langfuse configuration
-docs/           features, specification, roadmap, ADRs, free tiers (French)
+docs/           features, specification, roadmap, costs (French)
 .github/        CI workflow
 docker-compose.yml   Postgres, Qdrant, Redis, Mailpit (+ optional Langfuse profile)
 ```
@@ -141,7 +148,8 @@ packages described in the spec arrive with their phases.
 
 The project is built and demoed for **€0**. The `free` profile is the default and every phase
 is accepted with it. AWS (Bedrock, AgentCore, EventBridge) is never required. Details of each
-offer (French): [`docs/GRATUITE.md`](docs/GRATUITE.md).
+offer: *(rule replaced on 17 December 2026: see the constitution and
+[`docs/COUTS.md`](docs/COUTS.md), French.)*
 
 ### `free` profile
 
@@ -173,8 +181,8 @@ Collected in **November 2026**; these offers change often, re-check them in each
 
 To save these quotas: client-side rate limiter (wait rather than get a 429), retry with backoff
 then fallback, remaining quota read from response headers (Groq, Mistral) or counted locally in
-Redis (Google, OpenRouter), and replay mode for tests and demos. Full decision (French):
-[ADR 0001](docs/adr/0001-llm-multi-fournisseur.md).
+Redis (Google, OpenRouter), and replay mode for tests and demos. Original decision: ADR 0001,
+replaced by the constitution (available in the git history).
 
 ### Measurements
 
@@ -293,7 +301,7 @@ LLM_PROFILE=mixed pnpm llm:check                       # Claude on Bedrock for a
   not implemented (clear error; use `LLM_RERANK=none` and `LLM_STT=groq:whisper-large-v3`).
 
 Adding a provider = one file in `packages/llm/src/providers/` and one registry entry. Why and
-how (French): [ADR 0001](docs/adr/0001-llm-multi-fournisseur.md).
+how: original rule, replaced by "Bedrock as the only provider" in the constitution.
 
 ## Security choices
 
@@ -348,9 +356,10 @@ a 429, the rate limiter, replay and the shared provider contract (with `fake`).
 | [`DEMARRAGE.md`](DEMARRAGE.md) | step-by-step setup guide (French): tools, free keys, `.env` |
 | [`docs/FONCTIONNALITES.md`](docs/FONCTIONNALITES.md) | features from the users' point of view |
 | [`docs/SPEC.md`](docs/SPEC.md) | product and technical specification |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | phases and acceptance criteria |
-| [`docs/GRATUITE.md`](docs/GRATUITE.md) | free tiers used and their limits |
-| [`docs/adr/`](docs/adr/) | architecture decisions (ADR 0001: multi-provider LLM layer) |
+| [`.specify/memory/constitution.md`](.specify/memory/constitution.md) | constitution: principles, constraints, method, cross-cutting decisions |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | order of the specs to write (Spec Kit) |
+| [`docs/COUTS.md`](docs/COUTS.md) | AWS credits and costs, what stays free |
+| `specs/` | one Spec Kit spec per feature (spec, plan, research, contracts, tasks) |
 
 Planning documents in `docs/` are written in French.
 

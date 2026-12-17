@@ -2,9 +2,9 @@
 # SessionStart (startup, resume, clear, compact): plain stdout is added to Claude's context.
 cd "$CLAUDE_PROJECT_DIR" || exit 0
 
-echo "Branch: $(git rev-parse --abbrev-ref HEAD 2>/dev/null)"
+echo "Branch: $(git rev-parse --abbrev-ref HEAD 2>/dev/null) (work happens on main; the developer commits)"
 echo "Last commits:"
-git log --oneline -3 2>/dev/null
+git log --oneline -5 2>/dev/null
 
 changes=$(git status --porcelain 2>/dev/null)
 if [ -n "$changes" ]; then
@@ -14,25 +14,33 @@ else
   echo "Working tree clean."
 fi
 
-# Current phase: the latest docs/phases/phase-NN.md that still has an unchecked increment,
-# otherwise the first roadmap phase with an unchecked box.
-current=""
-for f in $(ls docs/phases/phase-*.md 2>/dev/null | sort -r); do
-  if grep -q '^- \[ \]' "$f"; then current="$f"; break; fi
-done
-if [ -n "$current" ]; then
-  echo "Current phase plan: $current — $(head -n 1 "$current" | sed 's/^# *//')"
-  echo "Increments done:"
-  grep '^- \[x\]' "$current" | head -20
-  echo "Next increment: $(grep -m1 '^- \[ \]' "$current" | sed 's/^- \[ \] *//')"
+# Active Spec Kit feature: .specify/feature.json (machine-local), otherwise the latest specs/NNN-*
+# folder whose tasks.md still has an open task.
+dir=""
+if [ -f .specify/feature.json ]; then
+  dir=$(sed -n 's/.*"feature_directory"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .specify/feature.json)
+  dir=${dir#"$PWD"/}
+fi
+if [ -z "$dir" ] || [ ! -d "$dir" ]; then
+  dir=""
+  for d in $(ls -d specs/[0-9]*-*/ 2>/dev/null | sort -r); do
+    if [ -f "$d/tasks.md" ] && grep -qE '^- \[ \]' "$d/tasks.md"; then dir=${d%/}; break; fi
+  done
+fi
+
+if [ -n "$dir" ]; then
+  echo "Active spec: $dir — $(head -n 1 "$dir/spec.md" 2>/dev/null | sed 's/^# *//')"
+  artifacts=$(cd "$dir" && ls spec.md plan.md research.md data-model.md tasks.md 2>/dev/null | tr '\n' ' ')
+  echo "Artifacts: $artifacts"
+  if [ -f "$dir/tasks.md" ]; then
+    done_count=$(grep -cE '^- \[[xX]\]' "$dir/tasks.md")
+    open_count=$(grep -cE '^- \[ \]' "$dir/tasks.md")
+    echo "Tasks: $done_count done, $open_count open. Next open tasks:"
+    grep -E '^- \[ \]' "$dir/tasks.md" | head -5
+  fi
 else
-  phase=$(awk '/^## Phase/{h=$0} /^- \[ \]/ && h {print h; exit}' docs/ROADMAP.md 2>/dev/null)
-  [ -n "$phase" ] && echo "Current roadmap phase (no plan in docs/phases/): ${phase#\#\# }"
+  echo "No active spec: next one comes from docs/ROADMAP.md through /speckit-specify."
 fi
 
-if [ -f docs/journal.md ]; then
-  echo "Journal (last entries):"
-  grep '^- ' docs/journal.md | tail -n 5
-fi
-
-echo "Reminder: never run git write commands; stop at each stable increment with the file list and a commit message."
+echo "Reminders: the constitution (.specify/memory/constitution.md) prevails; never run git write"
+echo "commands; stop after each stable task or group of tasks with the file list and a commit message."

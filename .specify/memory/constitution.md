@@ -1,21 +1,3 @@
-<!--
-Sync Impact Report (à retirer avant le commit)
-- Version : modèle vierge → 1.0.0 (première ratification)
-- Principes : I à XII créés (aucun renommage, premier texte)
-- Sections ajoutées : Contraintes techniques et déploiement ; Méthode de travail ; Gouvernance
-  (avec journal des amendements)
-- Sections retirées : aucune
-- Modèles Spec Kit : plan-template.md (« Constitution Check » lit ce fichier, rien à changer) ✅ ;
-  spec-template.md, tasks-template.md, checklist-template.md : aucune référence à mettre à jour ✅
-- Documents du dépôt à aligner (hors périmètre de cette commande) ⚠ :
-  AGENTS.md, CLAUDE.md (règles non négociables → renvoi ici ; travail sur main ; plus d'ADR),
-  docs/ROADMAP.md, docs/phases/, docs/journal.md, docs/adr/, docs/GRATUITE.md, docs/SPEC.md
-  (stack), docs/agents-ia.md, .agents/skills/phase et write-adr, sous-agents, hook SessionStart
-- TODO : hébergement de Qdrant sur AWS (Fargate ou équivalent géré) à trancher dans le
-  research.md de la spec qui le déploie ; disponibilité exacte des modèles Bedrock
-  (embeddings, rerank, Claude) et d'AgentCore en eu-central-1 à confirmer à la création du compte
--->
-
 # Constitution d'Hotelia
 
 Hotelia (hôtel + IA) est un projet vitrine personnel : des agents IA pour les équipes d'hôtel,

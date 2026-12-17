@@ -1,8 +1,10 @@
 # Spécification produit — Hotelia
 
 Les scénarios utilisateurs détaillés sont dans `docs/FONCTIONNALITES.md`. Ce document fixe le
-périmètre et les exigences techniques par fonctionnalité. Les identifiants (1.1, 2.3…) sont
-communs aux deux documents et à la roadmap.
+périmètre et les exigences techniques par fonctionnalité ; c'est la source d'entrée de
+`/speckit-specify`, chaque fonctionnalité recevant ensuite sa spec détaillée dans `specs/NNN-…/`.
+Les identifiants (1.1, 2.3…) sont communs à ces documents, à la roadmap et aux specs. Les règles
+transverses sont dans la constitution (`.specify/memory/constitution.md`).
 
 ## Vision
 Un copilote IA pour les équipes des hôtels d'un grand groupe hôtelier multi-marques. Le côté
@@ -19,7 +21,8 @@ de gain de temps, de qualité de service et de réduction des coûts.
 | `admin` | écran « Modèles », démo d'attaque, salle de contrôle (6.8, aussi visible par `gm`) |
 
 ## Interfaces : web et mobile
-Deux applications clientes, un seul backend et un seul contrat d'API (`packages/api-client`).
+Deux applications clientes, un seul point d'entrée (le service `gateway`) et un seul contrat
+d'API (`packages/api-client`, généré depuis l'OpenAPI de la `gateway`).
 
 | Fonctionnalité | Web (Next.js + PWA) | Mobile (Expo, iPhone et Android) |
 |---|---|---|
@@ -46,13 +49,14 @@ Deux applications clientes, un seul backend et un seul contrat d'API (`packages/
 | 6.9 Interface générative | ✅ | 📱 ✅ |
 | Écrans admin (Modèles, Démo d'attaque) | ✅ | — |
 
-📱 = livré sur le mobile dans la même phase que sur le web.
+📱 = livré sur le mobile dans la même spec que sur le web.
 
 **PWA** : manifeste, installation depuis le navigateur (sur iPhone : Safari → « Sur l'écran
 d'accueil », nécessaire pour recevoir le Web Push), Web Push pour le briefing et la file de
 validation, page « hors connexion ». Le mobile natif reste l'expérience terrain principale.
 
-**Authentification** (identique web et mobile) : JWT maison NestJS — access token 15 min,
+**Authentification** (identique web et mobile) : JWT émis par le service `identity` (NestJS,
+clés publiées en JWKS et vérifiées par les autres services) — access token 15 min,
 refresh token 7 jours avec rotation et révocation en base, argon2, garde de rôles ; web : refresh
 token en cookie httpOnly ; mobile : `expo-secure-store`. Comptes de démo : staff (Léa et
 Nadia), gm, owner, admin.
@@ -65,20 +69,27 @@ SDK 53, et le push natif iOS exige un compte Apple Developer payant) :
   l'app récupère de nouvelles propositions à l'ouverture ou au retour au premier plan) ;
 - **option Android** : development build EAS (offre gratuite) + Firebase Cloud Messaging
   (gratuit) pour le push distant via Expo Push ; aucune fonctionnalité n'en dépend.
-Un service `notifications` côté API gère les abonnements (Web Push, jetons Expo) par utilisateur ;
+Un module `notifications` côté serveur gère les abonnements (Web Push, jetons Expo) par utilisateur ;
 toute notification renvoie vers un
 élément de la file de validation.
 
-**Hébergement de la démo** : backend complet sur une VM Oracle Cloud Always Free (ARM64,
-Docker Compose + Caddy, HTTPS), Langfuse Cloud (offre Hobby),
-web sur Vercel, mobile partagé par EAS Update (QR code à ouvrir dans Expo Go, iPhone et Android)
-et en APK Android (EAS Build) ; la PWA reste la solution de secours sur n'importe quel téléphone.
+**Architecture** : microservices NestJS (`services/<nom>`) avec un schéma Postgres par service,
+HTTP entre services et événements Kafka (outbox, consommateurs idempotents) ; IA par Amazon
+Bedrock uniquement, agents hébergés par Bedrock AgentCore une fois déployés. Détail et
+justification : constitution, principes III et IV.
+
+**Hébergement de la démo** (AWS, `eu-central-1`, CDK) : services sur ECS Fargate (ARM), Amazon
+MSK, RDS for PostgreSQL, AgentCore (Runtime, Gateway, Identity, Memory, Observability), web sur
+Amplify Hosting, Route 53, SES, CloudWatch ; allumé pour une démo puis détruit (coûts :
+`docs/COUTS.md`). Mobile partagé par EAS Update (QR code à ouvrir dans Expo Go, iPhone et
+Android) et en APK Android (EAS Build) ; la PWA reste la solution de secours sur n'importe quel
+téléphone.
 
 ## Pôle 1 — Savoir et langues
 **1.1 Assistant procédures (RAG)**
 - Q/R sur les standards de marque et procédures (PDF fictifs générés), streaming SSE.
-- Recherche hybride Qdrant (dense + sparse) + reranking (rôle `rerank` : LLM ou cross-encoder
-  local, gratuit) ; filtrage par marque et par rôle.
+- Recherche hybride Qdrant (vecteurs denses du rôle `embedding` sur Bedrock + BM25 de Qdrant)
+  + reclassement (rôle `rerank` : Rerank de Bedrock) ; filtrage par marque et par rôle.
 - Citations obligatoires (document + page, lien cliquable) ; refus explicite sans source.
 - Ingestion automatique d'un PDF déposé. FR / EN / ES.
 
@@ -90,8 +101,8 @@ et en APK Android (EAS Build) ; la PWA reste la solution de secours sur n'import
 - Parcours par employé, progression et points faibles visibles par le GM.
 
 **1.3 Interprète de réception**
-- Conversation bilingue en tour par tour : transcription (`stt`), traduction (`agent` ou
-  `router` selon latence), synthèse vocale (API Web Speech du navigateur, gratuite).
+- Conversation bilingue en tour par tour : transcription (`stt`, Amazon Transcribe), traduction
+  (`agent` ou `router` selon latence), synthèse vocale (API Web Speech du navigateur).
 - Glossaire de l'hôtel et accès au RAG 1.1 pour les informations pratiques.
 - Latence cible < 3 s par tour. Aucune conversation conservée par défaut (RGPD).
 
@@ -147,7 +158,7 @@ et en APK Android (EAS Build) ; la PWA reste la solution de secours sur n'import
 
 ## Pôle 4 — Pilotage et données
 **4.1 Tableau de bord propriétaire** : heures gagnées estimées, avis traités et délai de réponse,
-gaspillage évité, taux d'acceptation des propositions IA, coût LLM par hôtel (Langfuse).
+gaspillage évité, taux d'acceptation des propositions IA, coût LLM par hôtel (traces CloudWatch).
 **4.2 « Pose une question à tes données » (text-to-SQL)**
 - Schéma documenté exposé au LLM ; génération SQL, puis exécution avec un **rôle Postgres en
   lecture seule**, des **vues filtrées par hôtel** (row-level security) et un timeout.
@@ -156,67 +167,69 @@ gaspillage évité, taux d'acceptation des propositions IA, coût LLM par hôtel
 - Évals : 20 questions avec résultat attendu, et tentatives d'accès aux données d'un autre hôtel.
 
 **4.3 Rapport hebdomadaire du propriétaire**
-- Planifié par le worker (`REPORT_CRON`, lundi 8 h) ; chiffres calculés en code
+- Planifié par le planificateur de l'`orchestrator` (`REPORT_CRON`, lundi 8 h) ; chiffres calculés en code
   (`packages/analytics`) ; le LLM rédige faits marquants et 3 recommandations à partir de ces
   chiffres uniquement.
 - PDF généré avec `@react-pdf/renderer` (`packages/reports`), stocké et consultable dans l'app.
-- Envoi par SMTP configurable : Mailpit en local ; en ligne, un service gratuit (par ex. Oracle
-  Email Delivery, inclus dans l'offre Always Free, ou un fournisseur SMTP gratuit). Le rapport
-  reste toujours consultable dans l'app, même sans e-mail.
+- Envoi par SMTP configurable : Mailpit en local, Amazon SES en ligne. Le rapport reste
+  toujours consultable dans l'app, même sans e-mail.
 
 ## Pôle 5 — Distribution agentique
 **5.1 Audit « lisible par l'IA »** : comparaison de 3 sources simulées, incohérences, diff de
 corrections, score sur 100.
 **5.2 Agent IA tiers** : client MCP indépendant qui cherche un hôtel et prépare une réservation
-via le serveur MCP du projet.
+via les outils MCP du projet (exposés par AgentCore Gateway une fois déployé).
 
 **5.3 Copilote dans Claude ou ChatGPT**
-- Le serveur MCP expose un point d'accès distant (transport HTTP « streamable ») en plus de
-  l'usage interne.
+- Les outils MCP sont exposés à distance (transport HTTP « streamable ») : en local par le
+  service `distribution`, en ligne par AgentCore Gateway (Identity pour l'authentification).
 - Authentification par **jeton d'accès personnel** créé dans l'app web (portée, hôtel, date
-  d'expiration, révocable) ; OAuth est la voie de production, documentée dans un ADR mais hors
-  périmètre de la démo.
+  d'expiration, révocable) ; OAuth est la voie de production, documentée dans le
+  `research.md` de la spec 5.3 mais hors périmètre de la démo.
 - Outils exposés limités et en lecture seule : `reviews.search`, `arrivals.list`, `kpi.get`,
   `procedures.ask` ; une action demandée passe par `approvals.propose` → file de validation.
 - Limiteur de débit, journal d'audit de chaque appel, mêmes garde-fous que l'app (6.5).
 - Démo avec **Claude Desktop, offre gratuite comprise** : l'offre gratuite n'accepte que des
   serveurs MCP locaux (stdio) ; on passe donc par le pont `mcp-remote` déclaré dans
   `claude_desktop_config.json`, qui transmet l'en-tête `Authorization: Bearer <jeton>` au point
-  d'accès HTTP (local ou sur la VM). Les connecteurs personnalisés distants de claude.ai
+  d'accès HTTP (local ou sur AWS). Les connecteurs personnalisés distants de claude.ai
   passent par le cloud d'Anthropic et demandent une URL publique avec OAuth ou sans
   authentification : non utilisés pour la démo.
-- Le guide `docs/guides/claude-desktop.md` (écrit en phase 11) donne la configuration exacte.
+- Le guide `docs/guides/claude-desktop.md` (écrit avec la spec 5.3) donne la configuration exacte.
 
 ## Pôle 6 — Socle IA
-**6.1 Orchestrateur** : superviseur LangGraph qui route vers les agents.
+**6.1 Orchestrateur** : superviseur LangGraph qui route vers les agents (service
+`orchestrator`, hébergé par AgentCore Runtime une fois déployé).
 **6.2 Agents proactifs**
-- Bus d'événements abstrait (`packages/events`) : par défaut, file Postgres (ou BullMQ) +
-  planificateur, gratuit ; en option sur AWS, EventBridge (règles et planification).
+- Événements sur Kafka (`packages/events` : enveloppe Zod, outbox, consommateurs idempotents) ;
+  planificateur de l'`orchestrator` (table Postgres → événement à l'échéance). Local : Kafka
+  KRaft dans Docker Compose ; en ligne : Amazon MSK.
 - Événements : `review.created`, `stock.belowThreshold`, `weather.forecast`, `occupancy.over100`,
   `schedule.daily`. Chaque déclencheur produit une proposition dans la file 6.3, jamais une action.
 - Anti-bruit : déduplication et plafond de propositions par jour.
 **6.3 File de validation et apprentissage des corrections**
 - File unique (approuver / modifier / rejeter), historique, auteur, diff.
-- Chaque modification produit un « retour » stocké en mémoire long terme (Postgres par défaut,
-  AgentCore Memory en option) : préférences du GM extraites par LLM et exemples réutilisés en
-  few-shot.
+- Chaque modification produit un « retour » stocké en mémoire long terme (AgentCore Memory une
+  fois déployé, Postgres en local) : préférences du GM extraites par LLM et exemples réutilisés
+  en few-shot.
 - Indicateur : taux de modification et taux d'acceptation par agent, dans le temps.
-**6.4 Multi-fournisseur, routage et cache** (voir ADR 0001)
-- Gratuit d'abord : profil `free` par défaut, suffisant pour toutes les fonctionnalités.
-- Rôles, profils, bascule automatique entre fournisseurs gratuits, limiteur de débit par
-  fournisseur, compteur de quota, mode enregistrement / rejeu.
+**6.4 Routage des modèles, quotas et cache** (constitution, principes IV et X)
+- Bedrock seul fournisseur ; modèle choisi par rôle dans la config, bascule vers un autre
+  modèle Bedrock en cas d'erreur ou de limitation, limiteur de débit et quotas centralisés
+  dans le service `llm-gateway`, mode enregistrement / rejeu.
 - Routeur de complexité : classification rapide de la demande → modèle léger ou modèle capable.
 - Cache sémantique : embeddings de la question + seuil de similarité, invalidé quand les
   documents sources changent ; jamais de cache sur les données personnelles.
-- Écran « Modèles » : rôles, quotas, bascules, benchmark, économies (coût évité par le
-  routage et le cache).
+- Écran « Modèles » : rôles, modèles, quotas, bascules, benchmark, coût réel et coût évité
+  par le routage et le cache.
 **6.5 Sécurité et démo d'attaque**
-- Garde-fous indépendants du fournisseur (détection d'injection par règles + classifieur gratuit
-  Prompt Guard chez Groq, masquage PII) + Bedrock Guardrails en option ; RBAC strict.
+- Garde-fous : détection d'injection par règles et masquage PII en code, plus Bedrock
+  Guardrails ; RBAC strict.
 - Écran « Démo d'attaque » : rejoue un catalogue d'attaques (avis, PDF, réponse MCP, text-to-SQL)
   et affiche bloqué / passé avec la raison ; les mêmes cas tournent dans les évals.
-**6.6 Qualité et observabilité** : évals par fonctionnalité, LLM-as-judge d'un autre
-fournisseur, traces Langfuse taguées (fournisseur, modèle, rôle, fonctionnalité, hôtel).
+**6.6 Qualité et observabilité** : évals par fonctionnalité, LLM-as-judge d'un autre modèle
+Bedrock, traces OpenTelemetry propagées entre services et à travers Kafka, dans CloudWatch et
+AgentCore Observability, taguées (modèle, rôle, fonctionnalité, hôtel, coût).
 
 **6.7 Mode hors ligne (mobile)**
 - Cache persistant de TanStack Query (AsyncStorage ou `expo-sqlite`) : procédures consultées,
@@ -228,11 +241,11 @@ fournisseur, traces Langfuse taguées (fournisseur, modèle, rôle, fonctionnali
   l'app le dit et propose les réponses déjà en cache.
 
 **6.8 Salle de contrôle des agents**
-- L'API diffuse en SSE les événements des exécutions LangGraph (`streamEvents`) : nœud démarré
-  ou terminé, appel d'outil MCP, rôle, fournisseur, modèle, latence, tokens, coût, cache
-  hit / miss, bascule de fournisseur, proposition créée.
+- La `gateway` diffuse en SSE les événements des exécutions LangGraph (`streamEvents`) : nœud
+  démarré ou terminé, appel d'outil MCP, rôle, modèle, latence, tokens, coût, cache
+  hit / miss, bascule de modèle, proposition créée.
 - Vue graphe animée (React Flow / `@xyflow/react`) + chronologie ; filtre par hôtel et par
-  fonctionnalité ; lien vers la trace Langfuse.
+  fonctionnalité ; lien vers la trace dans CloudWatch.
 - Mode rejeu d'une exécution enregistrée, pour une démo identique à chaque fois.
 - Aucune donnée personnelle affichée en clair (masquage 6.5).
 

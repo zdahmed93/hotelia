@@ -8,310 +8,274 @@ mobile native (React Native / Expo, iOS et Android) avec des agents IA pour les 
 directeurs et les propriétaires d'un grand groupe hôtelier.
 Six pôles : 1 Savoir et langues · 2 Clients et fidélité · 3 Opérations · 4 Pilotage et données ·
 5 Distribution agentique · 6 Socle IA.
+
+**La constitution `.specify/memory/constitution.md` prime sur tout** : principes non négociables,
+contraintes techniques, méthode de travail, gouvernance. Lis-la avant toute tâche. Ce fichier
+donne les consignes de travail au quotidien et ne peut pas la contredire.
+
 Documents de référence, à lire quand la tâche le demande (ils ne sont pas chargés d'office) :
-`docs/FONCTIONNALITES.md` (scénarios), `docs/SPEC.md` (spécification), `docs/ROADMAP.md`
-(phases et critères d'acceptation), `docs/adr/0001-llm-multi-fournisseur.md` (LLM),
-`docs/GRATUITE.md` (offres gratuites et limites vérifiées). Suivi du travail en cours :
-`docs/phases/phase-NN.md` (plan validé de la phase, incréments cochés) et `docs/journal.md`.
+`docs/FONCTIONNALITES.md` (scénarios), `docs/SPEC.md` (exigences par fonctionnalité),
+`docs/ROADMAP.md` (ordre des specs à écrire), `docs/COUTS.md` (crédits et coûts AWS),
+`specs/NNN-<nom>/` (spec, plan, recherche, contrats et tâches de chaque fonctionnalité).
 Référence commune des agents de code (Claude Code via `CLAUDE.md`, Codex, Antigravity, Vibe) ;
 réglages propres à chaque outil : `docs/agents-ia.md`.
 
 ## Conventions
-- **Langue** : code, identifiants, commentaires, messages de commit, noms de branches et
-  messages d'erreur techniques en **anglais**. Textes de l'interface en français (avec i18n
-  prêt pour l'anglais). Documents de pilotage dans `docs/` en français. README public
-  **bilingue français + anglais**.
-- **Repo GitHub privé** jusqu'à la phase 15 ; il sera rendu public une fois l'historique et le
-  README propres. Ne jamais changer la visibilité du repo toi-même.
-- **Git : c'est le développeur qui commite, jamais toi.** Ne lance jamais `git add`, `commit`,
-  `push`, `merge`, `rebase`, `reset`, `checkout`, `switch`, `restore`, `stash`, `tag`, ni `gh pr`,
-  sous aucune forme (`pnpm exec git …`, `git -C …`, `sh -c …`) : chaque agent le bloque par sa
-  propre configuration (`docs/agents-ia.md`). Lecture seule permise
-  (`git status`, `git diff`, `git log`). À chaque incrément stable, arrête-toi et propose :
-  la liste des fichiers modifiés et un message de commit conventionnel en anglais
-  (`feat(rag): add hybrid search`). Le développeur relit (`git diff`) et commite lui-même. Une
-  branche et une PR par phase (`phase/02-procedures-assistant`), créées par le développeur : tu
-  proposes le nom de branche, le titre et la description de la PR.
+- **Langue** : code, identifiants, commentaires, messages de commit et messages d'erreur
+  techniques en **anglais**. Textes de l'interface en français (avec i18n prêt pour l'anglais).
+  Specs (`specs/`) et documents de `docs/` en **français**. README public **bilingue**.
+- **Repo GitHub privé** jusqu'à la spec « Vitrine » ; il sera rendu public une fois l'historique
+  et le README propres. Ne jamais changer la visibilité du repo toi-même.
+- **Git : on travaille sur `main`, et c'est le développeur qui commite, jamais toi.** Ne lance
+  jamais `git add`, `commit`, `push`, `merge`, `rebase`, `reset`, `checkout`, `switch`,
+  `restore`, `stash`, `tag`, `rm`, ni `gh pr`, sous aucune forme (`pnpm exec git …`,
+  `git -C …`, `sh -c …`) : chaque agent le bloque par sa propre configuration
+  (`docs/agents-ia.md`). Lecture seule permise (`git status`, `git diff`, `git log`). À chaque
+  tâche ou groupe de tâches stable, arrête-toi et propose la liste des fichiers modifiés et un
+  message de commit conventionnel en anglais (`feat(knowledge): add hybrid search`). Le
+  développeur relit (`git diff`) et commite lui-même.
 
-## Règles non négociables
-- **Données 100 % fictives**, générées par `packages/fixtures`. Jamais de vraies données Accor,
-  jamais de logo ni de charte Accor.
-- **TypeScript strict partout** (`"strict": true`, pas de `any` non justifié).
-- **Zod à chaque frontière** : entrées d'API, sorties d'outils, sorties LLM structurées.
-- **Aucun code applicatif ne connaît le fournisseur de LLM.** Les agents, le RAG et les évals
-  demandent un modèle par **rôle** (`router`, `agent`, `vision`, `judge`, `embedding`, `rerank`,
-  `stt`) via `packages/llm` : `getChatModel("agent")`, `getEmbeddings()`, `getReranker()`,
-  `getTranscriber()`. Interdit d'importer un SDK de
-  fournisseur (`@langchain/mistralai`, `@langchain/aws`, etc.) en dehors de
-  `packages/llm/src/providers/`.
-- **Gratuit d'abord.** Le profil par défaut est `free`, et **toutes les fonctionnalités doivent
-  marcher avec lui** (voir le tableau « Couverture gratuite » de l'ADR 0001). AWS (Bedrock,
-  AgentCore, EventBridge) n'est jamais requis : c'est une option de démo, activée par config.
-- **Économiser les quotas gratuits** : limiteur de débit par fournisseur côté client, cache
-  sémantique, mode enregistrement / rejeu pour les tests et les démos, évals complètes en local
-  seulement. La CI GitHub Actions tourne **sans clé d'API** : tests avec le fournisseur `fake`
-  et évals en `LLM_RECORD_MODE=replay` ; un `evals:smoke` réel est optionnel (clés en secrets
-  GitHub, déclenchement manuel).
-- **Changer de fournisseur = changer la config** (`.env`), jamais le code. Un nouveau
-  fournisseur = un nouveau fichier dans `providers/` + son entrée dans le registre, rien d'autre.
-- **Pas de fonctionnalité propre à un fournisseur dans le chemin critique.** Si une fonction n'existe
-  que chez l'un (ex. Bedrock Guardrails), elle est optionnelle et le projet a un équivalent
-  indépendant du fournisseur (cf. ADR).
-- **Les prompts sont des fichiers versionnés** dans `packages/agents/src/prompts/`, jamais des
-  chaînes inline, et ne contiennent rien de spécifique à un modèle.
-- **Aucune action à effet de bord sans validation humaine** : l'agent propose, l'humain approuve.
-  Toute proposition passe par `packages/approvals`, y compris celles des agents proactifs.
-- **Les calculs ne sont pas faits par le LLM** (prévisions, compensations, agrégats) : ils sont
-  faits en code et testés ; le LLM explique, rédige et décide de l'ordre des outils.
-- **L'IA ne génère jamais de code d'interface** : l'interface générative (6.9) choisit un
-  composant du catalogue `packages/shared/genui` et remplit ses props validées par Zod.
-- **Accès externe au serveur MCP (5.3) : lecture seule par défaut**, jeton personnel,
-  périmètre de l'hôtel, journal d'audit ; toute action passe par la file de validation.
-- **Text-to-SQL : lecture seule, toujours** (rôle Postgres dédié, vues filtrées par hôtel,
-  une seule instruction `SELECT` validée avant exécution).
-- **Un seul contrat d'API pour le web et le mobile** : NestJS génère l'OpenAPI,
-  `packages/api-client` en est généré ; ni le web ni le mobile n'écrivent d'appel `fetch` à la
-  main vers l'API. Toute logique métier est côté serveur : les deux interfaces restent minces.
-- **Rien de secret dans les apps clientes** : aucune clé de fournisseur LLM dans le web ni dans
-  le mobile (les variables `NEXT_PUBLIC_*` et `EXPO_PUBLIC_*` sont publiques). Tout appel à
-  l'IA passe par l'API.
-- **Secrets** : uniquement via variables d'environnement / AWS Secrets Manager. Ne jamais
-  committer de `.env` (seulement `.env.example`). Un **seul `.env`, à la racine**, chargé
-  explicitement par chaque app (`dotenv-cli` dans les scripts, `loadEnvConfig` dans
-  `next.config`, `app.config` pour Expo) ; pas de commentaire en fin de ligne dans `.env`.
-  **Un agent ne lit ni ne modifie jamais `.env`** (ni ses variantes) : `.env.example` documente
-  les variables. Le pre-commit (lefthook) refuse un `.env` ou une clé d'API indexés.
+## Règles non négociables (résumé de la constitution)
+Données 100 % fictives · TypeScript strict et Zod à chaque frontière (API, appels entre
+services, événements, sorties d'outils et de modèles) · microservices à frontières strictes (un
+schéma Postgres par service, HTTP + Kafka, outbox, consommateurs idempotents) · IA 100 % AWS :
+Bedrock seul fournisseur, demandé par rôle via `packages/llm`, AgentCore en déploiement ·
+validation humaine de toute action à effet de bord (service `approvals`) · calculs en code, pas
+par le LLM ; l'IA ne génère jamais de code d'interface · lecture seule par défaut (text-to-SQL,
+accès MCP externe), RBAC et périmètre par hôtel · aucun secret dans le web ni le mobile ·
+tests d'abord, évals pour chaque agent ou prompt, CI sans identifiants AWS · coûts maîtrisés ·
+traces de bout en bout · web et mobile au même niveau. Le détail et les justifications sont dans
+la constitution ; en cas de doute, c'est elle qui tranche.
+
+Points pratiques qui en découlent :
+- Seul `packages/llm/src/providers/` importe le SDK AWS ou LangChain pour Bedrock ; ailleurs,
+  `getChatModel(role)`, `getEmbeddings()`, `getReranker()`, `getTranscriber()`. Rôles :
+  `router`, `agent`, `vision`, `judge`, `embedding`, `rerank`, `stt`. Changer de modèle = changer
+  la config, jamais le code.
+- Les prompts sont des fichiers versionnés dans `packages/agents/src/prompts/`, jamais des
+  chaînes inline, sans rien de spécifique à un modèle.
+- **Un agent ne lit ni ne modifie jamais `.env`** (ni ses variantes) : `.env.example` documente
+  les variables. Un seul `.env`, à la racine, chargé explicitement par chaque app ou service
+  (`dotenv-cli`, `loadEnvConfig`, `app.config` pour Expo) ; pas de commentaire en fin de ligne.
+  Accès AWS en local par profil IAM Identity Center (`AWS_PROFILE`, `aws sso login`), jamais de
+  clé longue durée ; en ligne, AWS Secrets Manager. Le pre-commit (lefthook) refuse un `.env` ou
+  une clé d'API indexés.
+- Les fichiers générés (`pnpm-lock.yaml`, migrations `drizzle/`, client d'API généré,
+  `packages/fixtures/generated/`, `.specify/` hors constitution, skills `speckit-*`) ne
+  s'éditent jamais à la main : passer par leur commande.
 
 ## Stack
 - **Versions** : Node 24 (`.nvmrc`, `engines`), pnpm 12 (`packageManager`), TypeScript 6.0
   (typescript-eslint ne prend pas encore en charge TypeScript 7), **React 19.3 aligné sur Expo
   SDK 58** (catalogue pnpm, une seule copie de React pour le web et le mobile)
 - **Web** : Next.js (App Router) + React + Tailwind + shadcn/ui, PWA installable (manifeste,
-  Web Push), TanStack Query, Recharts pour les graphiques, formulaires React Hook Form + Zod,
-  React Flow (`@xyflow/react`) pour la salle de contrôle des agents
+  Web Push), TanStack Query, Recharts, React Hook Form + Zod, React Flow (`@xyflow/react`) pour la
+  salle de contrôle des agents
 - **Mobile** : Expo (React Native) + Expo Router + NativeWind, TanStack Query,
   `expo-secure-store` (tokens), `expo-notifications` (notifications locales dans Expo Go ;
-  push distant seulement dans une development build Android),
-  `expo-image-picker` (photos), `expo-audio` (enregistrement), `expo-speech` (synthèse vocale),
-  `fetch` d'Expo en streaming ou `react-native-sse` pour les réponses en direct,
-  persistance TanStack Query (AsyncStorage ou `expo-sqlite`) pour le mode hors ligne.
-  Cibles : **iOS (développement sur iPhone avec Expo Go)** et Android ; distribution gratuite
-  par EAS Update (QR code à ouvrir dans Expo Go) et APK Android via EAS Build. Le projet reste
-  sur la version de SDK Expo prise en charge par l'Expo Go de l'App Store (sinon l'app ne
-  s'ouvre pas sur l'iPhone). Aucune fonctionnalité ne doit exiger un build natif iOS.
-- **API** : NestJS 12 (ESM, Express 5 ; REST + SSE pour le streaming), OpenAPI 3.1 généré
-  depuis les schémas Zod de `packages/shared` (`z.toJSONSchema`, pas de DTO en classes),
-  `packages/api-client` typé (openapi-typescript + openapi-fetch) partagé web / mobile. Le code
-  passe par esbuild (`node --import tsx/esm`, Vitest), qui n'émet pas les métadonnées de
-  décorateurs : **toute dépendance injectée l'est avec `@Inject(...)` explicite**. Ne pas
-  lancer l'API avec la commande `tsx` (elle charge `@nestjs/core` deux fois)
-- **Authentification** : JWT maison dans NestJS — access token court (15 min) + refresh token
-  (7 jours, rotation, révocable en base), mots de passe hachés avec argon2, garde de rôles
-  NestJS, limiteur de tentatives (`@nestjs/throttler`) sur `/auth/*` ; web : refresh token en
-  cookie httpOnly, l'API étant appelée via la réécriture `/api/*` de Next.js (même domaine :
-  Safari et PWA gardent le cookie), client généré avec `baseUrl: "/api"` ; mobile : la connexion
-  envoie `client: "mobile"`, les tokens sont renvoyés dans la réponse et rangés dans
+  push distant seulement dans une development build Android), `expo-image-picker`,
+  `expo-audio`, `expo-speech`, `fetch` d'Expo en streaming ou `react-native-sse`, persistance
+  TanStack Query pour le hors ligne. Cibles : **iOS (développement sur iPhone avec Expo Go)** et
+  Android ; distribution par EAS Update (QR code dans Expo Go) et APK via EAS Build. Le projet
+  reste sur la version de SDK prise en charge par l'Expo Go de l'App Store. Aucune
+  fonctionnalité ne doit exiger un build natif iOS.
+- **Services backend** : NestJS 12 dans chaque service (ESM, Express 5 ; REST + SSE). OpenAPI 3.1
+  généré depuis les schémas Zod de `packages/shared` (`z.toJSONSchema`, pas de DTO en classes) ;
+  la `gateway` publie l'OpenAPI unique d'où est généré `packages/api-client`
+  (openapi-typescript + openapi-fetch), partagé web / mobile. Le code passe par esbuild
+  (`node --import tsx/esm`, Vitest), qui n'émet pas les métadonnées de décorateurs : **toute
+  dépendance injectée l'est avec `@Inject(...)` explicite**. Ne pas lancer un service avec la
+  commande `tsx` (elle charge `@nestjs/core` deux fois)
+- **Authentification** : service `identity` — access token court (15 min) + refresh token
+  (7 jours, rotation, révocable en base), argon2, clés publiées en JWKS et vérifiées par les
+  autres services, garde de rôles, `@nestjs/throttler` sur `/auth/*` ; web : refresh token en
+  cookie httpOnly, la `gateway` étant appelée via la réécriture `/api/*` de Next.js (même
+  domaine : Safari et PWA gardent le cookie), client généré avec `baseUrl: "/api"` ; mobile : la
+  connexion envoie `client: "mobile"`, les tokens reviennent dans la réponse et vont dans
   `expo-secure-store`
-- Agents : LangGraph.js (un superviseur + un agent par fonctionnalité, rangés par pôle)
-- **LLM : multi-fournisseur via les intégrations LangChain.js**, derrière `packages/llm`
-  - Gratuits pour le dev : Google Gemini (AI Studio), Groq, Mistral (formule gratuite : ne
-    jamais activer le pay-as-you-go), OpenRouter
-    (modèles `:free`), Ollama en local (installé nativement sur le Mac, hors Docker)
-  - Option pour la démo finale : Claude via Amazon Bedrock (crédits AWS Free Tier)
-- Exécution des agents : en local (process Node) par défaut ; Amazon Bedrock AgentCore
-  (Runtime, Memory, Gateway) en option de démo si tu as des crédits AWS
-- MCP : `apps/mcp-server` (SDK TypeScript officiel MCP) exposant PMS, fidélité, avis simulés
-- RAG : Qdrant (dense + sparse, recherche hybride), reranking
-- Données : PostgreSQL avec **Drizzle ORM** (schéma en TypeScript, migrations `drizzle-kit`,
-  vues SQL en lecture seule pour le text-to-SQL)
-- Observabilité : **Langfuse Cloud, offre Hobby gratuite** (50 000 unités / mois, 30 jours
-  d'historique, sans carte) — traces taguées par fournisseur et modèle, coût, latence ;
-  échantillonnage configurable (`LANGFUSE_SAMPLE_RATE`) pour rester dans le quota. Auto-hébergement
-  possible en option (profil compose `observability`, lourd : ClickHouse, MinIO…)
-- Sécurité : garde-fous maison (détection d'injection + masquage PII) + Bedrock Guardrails
-  en option quand le fournisseur est Bedrock ; RBAC (staff / gm / owner / admin)
-- Événements : bus local (Postgres ou BullMQ + Redis) en dev, Amazon EventBridge sur AWS
-- Mémoire long terme : Postgres par défaut, AgentCore Memory en option
-- Rapports PDF : `@react-pdf/renderer` ; e-mails : SMTP (Mailpit en local)
-- Voix : transcription via le rôle `stt` (Whisper chez Groq ou en local), synthèse vocale via
-  l'API Web Speech du navigateur
-- Infra : Docker Compose (local et prod), GitHub Actions ; AWS CDK uniquement pour l'option AWS
-- **Hébergement de la démo (gratuit)** : backend complet (API, worker, serveur MCP, Postgres,
-  Qdrant, Redis) sur une VM gratuite Oracle Cloud Always Free (**ARM64** : images Docker
-  multi-architecture obligatoires) avec `docker-compose.prod.yml` et **Caddy**
-  (HTTPS automatique) ; web sur **Vercel** (offre Hobby : usage personnel non commercial, ce qui
-  convient à un projet vitrine) ; mobile distribué par EAS Update (Expo Go, iOS et Android) et en APK (EAS Build)
-- Tests : Vitest (back + web), Jest + React Native Testing Library (mobile), Playwright (e2e
-  web), suite d'évals LLM dans `packages/evals`
+- **Événements** : Apache Kafka (KRaft) avec `@confluentinc/kafka-javascript` ; Amazon MSK en
+  ligne ; enveloppe Zod (`packages/events`), outbox, consommateurs idempotents ; tâches
+  planifiées par le planificateur de l'`orchestrator`
+- **IA** : Amazon Bedrock (modèles de chat, vision, embeddings, Rerank), Amazon Transcribe
+  (`stt`), Bedrock Guardrails + garde-fous maison ; région `eu-central-1`. Agents : LangGraph.js
+  (un superviseur + un agent par fonctionnalité, rangés par pôle), en process Node en local et
+  sur Bedrock AgentCore (Runtime, Gateway, Identity, Memory, Observability) une fois déployés
+- **RAG** : Qdrant (vecteurs denses Bedrock + BM25 de Qdrant, recherche hybride), reclassement
+- **Données** : PostgreSQL avec **Drizzle ORM** (un schéma par service, migrations
+  `drizzle-kit`, vues SQL en lecture seule pour le text-to-SQL) ; RDS en ligne
+- **Observabilité** : OpenTelemetry propagé entre services et à travers Kafka, vers CloudWatch et
+  AgentCore Observability ; tags modèle, rôle, fonctionnalité, hôtel, coût
+- **Rapports et e-mails** : `@react-pdf/renderer` ; SMTP (Mailpit en local, SES en ligne)
+- **Voix** : transcription par le rôle `stt` (Amazon Transcribe), synthèse vocale par l'API Web
+  Speech du navigateur et `expo-speech`
+- **Infra** : Docker Compose en local (Postgres, Kafka, Qdrant, Mailpit) ; GitHub Actions ;
+  déploiement de la démo par AWS CDK (`infra/`) : ECS Fargate ARM, ECR, MSK, RDS, ALB,
+  AgentCore, Amplify Hosting (web), Route 53, SES, CloudWatch. `cdk deploy` et `cdk destroy`
+  sont lancés par le développeur. Images Docker multi-architecture (ARM64)
+- **Tests** : Vitest (services + web), Jest + React Native Testing Library (mobile), Playwright
+  (e2e web), évals LLM dans `packages/evals`
 
 ## Structure du monorepo (pnpm workspaces + Turborepo)
+Cible de la constitution. **Transition en cours** : jusqu'à la fin de la spec 001, le backend
+est encore `apps/api` et `packages/llm` contient l'ancienne couche multi-fournisseur ; la spec
+001 les découpe et les réduit à Bedrock.
 ```
+services/
+  gateway/       BFF du web et du mobile : JWT, limiteur, relais (dont SSE), OpenAPI unique
+  identity/      comptes, JWT, refresh tokens, rôles, JWKS
+  llm-gateway/   accès Bedrock centralisé : quotas, bascule, cache, enregistrement / rejeu
+  knowledge/     pôle 1 : RAG (Qdrant), formation, interprète
+  guests/        pôle 2 : briefing, avis, surbooking
+  operations/    pôle 3 : pannes, stocks, prévision, rapport vocal, livraisons, inspections
+  insights/      pôle 4 : modèle de lecture, text-to-SQL, rapports PDF
+  distribution/  pôle 5 : outils MCP (PMS, fidélité, avis, stocks…), audit, accès MCP externe
+  approvals/     file de validation, historique, mémoire des corrections (6.3)
+  orchestrator/  superviseur (6.1), agents proactifs et planificateur (6.2), flux de la salle
+                 de contrôle (6.8)
 apps/
-  web/          Next.js (PWA) : un espace par pôle, salle de contrôle des agents, admin
-                (Modèles, Démo d'attaque, jetons d'accès MCP), rendu de l'interface générative
-  mobile/       Expo (React Native) : les fonctionnalités de terrain (voir SPEC, « Interfaces »),
-                rendu de l'interface générative, mode hors ligne
-  api/          NestJS (auth JWT, routes métier, SSE, OpenAPI)
-  worker/       agents proactifs : consomme les événements et la planification (6.2)
-  mcp-server/   serveur MCP (PMS, fidélité, avis, stocks, chambres, objets trouvés,
-                petit-déjeuner simulés) ; usage interne + point d'accès distant sécurisé (5.3)
+  web/           Next.js (PWA) : un espace par pôle, salle de contrôle, admin (Modèles, Démo
+                 d'attaque, jetons d'accès MCP), rendu de l'interface générative
+  mobile/        Expo : fonctionnalités de terrain (SPEC, « Interfaces »), hors ligne
   third-party-agent/  client MCP « agent IA tiers » pour la démo 5.2
 packages/
-  shared/       schémas Zod et types partagés (back, web, mobile), dont genui/ : catalogue des
-                composants de l'interface générative (6.9)
-  api-client/   client typé généré depuis l'OpenAPI, utilisé par le web et le mobile
-  db/           schéma Drizzle, migrations drizzle-kit, seed des comptes de démo
-  llm/          couche multi-fournisseur, routage, cache sémantique (voir ci-dessous)
-  agents/       graphes LangGraph rangés par pôle :
-                  knowledge/ (1.1 RAG, 1.2 formation, 1.3 interprète)
-                  guests/ (2.1 briefing, 2.2 avis, 2.3 surbooking)
-                  operations/ (3.1 pannes, 3.2 stocks, 3.3 explication prévision,
-                               3.4 rapport vocal, 3.5 livraison, 3.6 inspection)
-                  insights/ (4.2 text-to-SQL, 4.3 rapport hebdomadaire)
-                  distribution/ (5.1 audit)
-                  supervisor/ (6.1)  + prompts/
-  approvals/    file de validation, historique, mémoire des corrections (6.3)
-  events/       bus d'événements abstrait : local (Postgres/BullMQ) ou EventBridge (6.2)
-  rag/          ingestion PDF, chunking, Qdrant, reranking
-  forecast/     prévision du petit-déjeuner, calcul pur sans LLM (3.3)
-  analytics/    text-to-SQL : schéma documenté, validation SQL, exécution lecture seule (4.2)
-  guardrails/   détection d'injection, masquage PII, catalogue d'attaques (6.5)
-  reports/      génération des rapports PDF (4.3)
-  agent-events/ flux des événements d'exécution des agents pour la salle de contrôle (6.8)
-  fixtures/     générateur de données fictives
-  evals/        jeux de tests par fonctionnalité, LLM-as-judge, benchmark des fournisseurs
-deploy/         docker-compose.prod.yml, Caddyfile, scripts de sauvegarde et de déploiement
-infra/          stacks AWS CDK (option AWS uniquement)
-docs/           FONCTIONNALITES, SPEC, ROADMAP, ADR, schéma d'architecture
-tooling/        outillage du dépôt (tests des règles ESLint d'architecture)
+  shared/        schémas Zod et types partagés (contrats d'API et d'événements), dont genui/
+  service-kit/   socle technique commun aux services (config, auth JWKS, traces, santé)
+  api-client/    client typé généré depuis l'OpenAPI de la gateway
+  db/            helpers Drizzle communs, seed des comptes de démo
+  llm/           modèles Bedrock par rôle (voir ci-dessous)
+  agents/        graphes LangGraph rangés par pôle (knowledge/, guests/, operations/,
+                 insights/, distribution/, supervisor/) + prompts/
+  events/        enveloppe, outbox, producteurs et consommateurs Kafka
+  rag/           ingestion PDF, découpage, Qdrant, reclassement
+  forecast/      prévision du petit-déjeuner, calcul pur sans LLM (3.3)
+  analytics/     text-to-SQL : schéma documenté, validation SQL, exécution lecture seule (4.2)
+  guardrails/    détection d'injection, masquage PII, catalogue d'attaques (6.5)
+  reports/       rapports PDF (4.3)
+  agent-events/  événements d'exécution des agents pour la salle de contrôle (6.8)
+  fixtures/      générateur de données fictives
+  evals/         jeux de tests par fonctionnalité, LLM-as-judge, benchmark des modèles
+infra/          stacks AWS CDK du déploiement de la démo
+specs/          specs Spec Kit (une par fonctionnalité ou groupe de fonctionnalités)
+.specify/       constitution, modèles et scripts de Spec Kit
+docs/           FONCTIONNALITES, SPEC, ROADMAP, COUTS, guides
+tooling/        outillage du dépôt (tests des règles ESLint d'architecture, hooks git)
 ```
 
 Les numéros de fonctionnalités (1.1, 2.3…) de `docs/FONCTIONNALITES.md` sont la référence
-commune : utilise-les dans les noms de branches, les commits et les tags Langfuse
-(`feature:2.3`).
+commune : cite-les dans les specs, les commits et les tags des traces (`feature:2.3`).
 
 ### `packages/llm`
 ```
 src/
-  config.ts          lit et valide (Zod) LLM_PROFILE + surcharges par rôle depuis l'env
-  profiles.ts        profils prêts à l'emploi : free, local, bedrock, mixed
-  registry.ts        fournisseur → fabrique de modèle chat / embeddings + capacités
-  providers/         mistral.ts, groq.ts, google.ts, openrouter.ts, ollama.ts, bedrock.ts, fake.ts
+  config.ts          lit et valide (Zod) le modèle Bedrock de chaque rôle depuis l'env
+  registry.ts        rôle → fabrique de modèle (chat, embeddings, rerank, stt) + capacités
+  providers/         bedrock.ts, transcribe.ts, fake.ts (faux modèle des tests)
   capabilities.ts    toolCalling, structuredOutput, vision, streaming, contextWindow, audio
   models.ts          getChatModel(role), getEmbeddings(), getReranker(), getTranscriber()
                      — seule API publique
-  ratelimit.ts       limiteur par fournisseur (requêtes/min, tokens/min, requêtes/jour) +
-                     compteur de quota consommé (affiché dans l'écran « Modèles »)
-  resilience.ts      retry avec backoff sur 429/5xx, puis chaîne de fallback (withFallbacks)
-  recording.ts       mode LLM_RECORD_MODE : off | record | replay (réponses enregistrées sur
-                     disque, rejouées sans appel réseau : tests e2e, démos, CI)
-  routing.ts         routeur de complexité : demande simple → rôle léger, complexe → rôle capable
+  resilience.ts      retry avec backoff sur limitation et 5xx, puis bascule vers un autre
+                     modèle Bedrock du même rôle
+  recording.ts       LLM_RECORD_MODE : off | record | replay (réponses enregistrées sur disque,
+                     rejouées sans appel réseau : tests e2e, démos, CI)
+  routing.ts         routeur de complexité : demande simple → modèle léger, complexe → capable
   cache.ts           cache sémantique (embeddings + seuil), invalidation par source, jamais de PII
-  tracing.ts         Langfuse via OpenTelemetry : initTracing() appelée une fois au démarrage
-                     de chaque process serveur, shutdownTracing(), callbacks LangChain ; tags
-                     provider/model/role/feature/hotel, coût évité. Seul fichier autorisé à
-                     importer @langfuse/* et @opentelemetry/* (règle ESLint)
+  tracing.ts         OpenTelemetry : initTracing() une fois au démarrage de chaque process,
+                     shutdownTracing(), callbacks LangChain ; seul fichier autorisé à importer
+                     @opentelemetry/* (règle ESLint)
 ```
-Au démarrage, `getChatModel(role)` vérifie que le modèle choisi a les capacités requises par le
-rôle (ex. `vision` pour le tri de photos, `toolCalling` pour `agent`) et échoue avec un message
-clair sinon.
+Le limiteur de débit et les quotas vivent dans le service `llm-gateway`. Au démarrage,
+`getChatModel(role)` vérifie que le modèle choisi a les capacités requises par le rôle (ex.
+`vision` pour le tri de photos, `toolCalling` pour `agent`) et échoue avec un message clair sinon.
 
 ## Commandes
 - `pnpm i` — installer
-- `docker compose up -d` — Postgres, Qdrant, Redis, Mailpit (Langfuse auto-hébergé :
-  `--profile observability`, sinon Langfuse Cloud). Ollama n'est pas dans Docker : il tourne
-  nativement sur le Mac (`ollama serve`, `OLLAMA_BASE_URL=http://localhost:11434`)
-- `pnpm db:migrate` / `pnpm db:seed` — appliquer les migrations Drizzle / créer les 12 hôtels
-  fictifs et les 5 comptes de démo (Léa et Nadia en `staff`, Marc, Sophie, admin ; mot de passe
-  `DEMO_PASSWORD`) ; `pnpm db:generate` après un changement de
-  `packages/db/src/schema.ts` ; `pnpm db:studio` pour explorer la base. Port de Postgres :
-  `HOTELIA_PG_PORT` (si un Postgres natif occupe déjà 5432)
-- `pnpm dev` — lancer API, worker, serveur MCP et web en dev
-- `pnpm mobile` — lancer l'app mobile (`expo start`), à ouvrir dans Expo Go sur l'iPhone (QR code)
-- `pnpm mobile:tunnel` — idem sur un réseau qui isole les appareils (Wi-Fi d'entreprise) : Expo
-  en `--tunnel` + tunnel Cloudflare vers l'API, injecté dans `EXPO_PUBLIC_API_URL`
+- `docker compose up -d` — Postgres, Kafka, Qdrant, Mailpit
+- `aws sso login` (dans ton terminal, par le développeur) — session AWS pour appeler Bedrock en
+  développement ; les tests et la CI n'en ont pas besoin
+- `pnpm db:migrate` / `pnpm db:seed` — appliquer les migrations / créer les 12 hôtels fictifs
+  et les 5 comptes de démo (Léa et Nadia en `staff`, Marc, Sophie, admin ; mot de passe
+  `DEMO_PASSWORD`) ; `pnpm db:generate` après un changement de schéma ; `pnpm db:studio`.
+  Port de Postgres : `HOTELIA_PG_PORT` (si un Postgres natif occupe déjà 5432)
+- `pnpm dev` — lancer les services et le web en dev
+- `pnpm mobile` — lancer l'app mobile (`expo start`), à ouvrir dans Expo Go sur l'iPhone
+- `pnpm mobile:tunnel` — idem sur un réseau qui isole les appareils (Wi-Fi d'entreprise)
 - `pnpm api:generate` — régénérer l'OpenAPI et `packages/api-client` après un changement d'API
-- `pnpm test` — tests unitaires
-- `pnpm e2e` — tests Playwright du web (en local seulement : Postgres démarré, migré et seedé ;
-  l'API et le web sont lancés s'ils ne tournent pas déjà)
+- `pnpm test` — tests unitaires ; `pnpm e2e` — tests Playwright du web (local : Postgres démarré,
+  migré et seedé ; réponses des modèles rejouées)
 - `pnpm lint && pnpm typecheck`
-- `pnpm evals` — évals complètes avec le profil courant (en local)
-- `pnpm evals:smoke` — sous-ensemble rapide (≤ 20 appels), celui que lance la CI
+- `pnpm evals` — évals complètes sur Bedrock (en local, à la demande : consomme des crédits)
+- `pnpm evals:smoke` — sous-ensemble rapide, rejoué par la CI sans identifiants AWS
+- `pnpm evals:bench` — mêmes évals sur plusieurs modèles Bedrock, tableau qualité/latence/coût
 - `pnpm rag:reindex` — réindexer après un changement de modèle d'embeddings
-- `pnpm evals:bench` — mêmes évals sur plusieurs profils, tableau comparatif qualité/latence/coût
-- `pnpm llm:check` — ping de chaque rôle avec le profil courant (clé, quota, capacités)
+- `pnpm llm:check` — ping de chaque rôle avec sa config (session AWS, modèle, capacités)
 - `pnpm fixtures:generate` — régénérer les données fictives
-- `pnpm events:emit <type>` — déclencher un événement à la main (démo des agents proactifs)
+- `pnpm events:emit <type>` — publier un événement à la main (démo des agents proactifs)
 - `pnpm attacks:replay` — rejouer le catalogue d'attaques
+- `specify` — CLI de Spec Kit (`specify check`, `specify integration upgrade`) ; le cycle se
+  pilote par les skills `speckit-*`
 
-Changer de fournisseur : `LLM_PROFILE=free pnpm dev` (défaut), `LLM_PROFILE=local pnpm dev`
-(hors ligne avec Ollama natif ; `stt` et `rerank` locaux pas encore implémentés : utiliser
-`LLM_STT=groq:…` et `LLM_RERANK=none`), `LLM_PROFILE=mixed pnpm dev` (Claude sur Bedrock pour les agents).
-Un seul rôle : `LLM_AGENT=groq:openai/gpt-oss-120b pnpm dev`.
+Changer de modèle pour un rôle : `LLM_AGENT=<id de modèle Bedrock> pnpm dev` (ou dans `.env`).
 
 ## Façon de travailler
-- Une phase de la roadmap à la fois. Commencer par un plan, le faire valider, puis implémenter.
-- TDD sur la logique métier et les outils d'agents ; tests de contrat sur l'API.
-- Les tests unitaires n'appellent jamais un vrai LLM : utiliser le fournisseur `fake` du registre.
-  Les tests e2e (Playwright) tournent en `LLM_RECORD_MODE=replay`.
-- Chaque nouvel agent ou prompt arrive avec au moins 5 cas dans `packages/evals`, et doit
-  passer avec au moins deux fournisseurs différents.
-- À partir de la phase 5, une fonctionnalité marquée 📱 dans la SPEC n'est finie que lorsqu'elle
-  marche sur le web **et** sur le mobile.
-- Mobile : tester chaque écran sur l'iPhone (Expo Go).
-- Mobile : le développeur change de réseau (domicile, bureau de l'ESN, client) : **jamais d'IP
-  en dur**. URL de l'API résolue dans cet ordre : `EXPO_PUBLIC_API_URL` si définie, sinon IP du
-  PC déduite de `Constants.expoConfig.hostUri` en développement ; `pnpm mobile:tunnel` pour les
-  Wi-Fi d'entreprise qui isolent les appareils.
-- **Notifications (règle vérifiée)** : depuis le SDK 53, Expo Go ne reçoit plus de
-  notifications push distantes, et une app iOS qui en reçoit exige un compte Apple Developer
-  payant. Donc, gratuitement : **sur iPhone**, l'app Expo affiche des **notifications locales**
-  (programmées, par ex. le briefing de 7 h, et déclenchées quand l'app récupère la file) et le
-  **vrai push passe par la PWA** (Web Push, iOS 16.4+, une fois ajoutée à l'écran d'accueil) ;
-  **sur Android**, push distant possible avec une development build EAS (gratuite) + Firebase
-  Cloud Messaging (gratuit). Le push natif iOS est une option payante, hors périmètre.
+- **Spec Kit** : une fonctionnalité à la fois, dans l'ordre de `docs/ROADMAP.md`.
+  `/speckit-specify` (le quoi et le pourquoi) → `/speckit-clarify` → `/speckit-plan` (le
+  comment, porte « Constitution Check ») → `/speckit-tasks` → `/speckit-analyze` →
+  `/speckit-implement`. Le développeur valide la spec, puis le plan, avant toute ligne de code.
+- **Décisions** : une décision propre à une fonctionnalité va dans le `research.md` de sa spec
+  (décision, justification, alternatives) ; un principe qui vaut pour tout le projet est proposé
+  comme amendement de la constitution (`/speckit-constitution`), validé par le développeur. Pas
+  d'ADR.
+- **Tâches** : `tasks.md` fait foi après un `/clear` ou une compaction ; il se termine toujours
+  par des tâches de clôture (relecture, test de sécurité si un agent ou une entrée externe
+  change, vérification d'acceptation, documentation). Quand le développeur annonce un commit,
+  coche les tâches correspondantes dans `tasks.md`.
+- TDD sur la logique métier et les outils d'agents ; tests de contrat sur chaque API et chaque
+  événement. Les tests unitaires n'appellent jamais Bedrock (faux modèle) ; les tests e2e
+  tournent en `LLM_RECORD_MODE=replay`.
+- Chaque nouvel agent ou prompt arrive avec au moins 5 cas dans `packages/evals`, et doit passer
+  avec au moins deux modèles Bedrock différents.
+- Une fonctionnalité marquée 📱 dans la SPEC n'est finie que lorsqu'elle marche sur le web
+  **et** sur le mobile. Mobile : tester chaque écran sur l'iPhone (Expo Go).
+- Mobile : le développeur change de réseau : **jamais d'IP en dur**. URL de l'API résolue par
+  `EXPO_PUBLIC_API_URL` si définie, sinon IP du PC déduite de `Constants.expoConfig.hostUri` en
+  développement ; `pnpm mobile:tunnel` pour les Wi-Fi d'entreprise.
+- **Notifications (règle vérifiée)** : depuis le SDK 53, Expo Go ne reçoit plus de push
+  distant, et une app iOS qui en reçoit exige un compte Apple Developer payant. Donc : **sur
+  iPhone**, notifications **locales** dans l'app Expo et **vrai push par la PWA** (Web Push,
+  iOS 16.4+) ; **sur Android**, push distant possible avec une development build EAS + Firebase
+  Cloud Messaging. Le push natif iOS est hors périmètre.
 - Mobile : la configuration Metro pour le monorepo pnpm se fait et se vérifie avant tout écran ;
   si un paquet natif pose problème avec pnpm, préférer `node-linker=hoisted` pour
   `apps/mobile` plutôt que de bricoler.
-- Petits incréments, chacun avec un message de commit conventionnel proposé (`feat(llm): ...`),
-  commité par le développeur. Une PR par phase, ouverte et fusionnée par le développeur.
-- **Suivi de phase** : le plan validé est écrit dans `docs/phases/phase-NN.md` (incréments en
-  cases à cocher, critères d'acceptation). Quand le développeur annonce un commit : cocher
-  l'incrément dans ce fichier et ajouter une ligne à `docs/journal.md`
-  (`- AAAA-MM-JJ · phase N, incrément K · résumé · <hash>`).
 - **Avant de rendre la main** : formater (Prettier) et linter (ESLint) les fichiers touchés,
   puis lancer `pnpm typecheck` et les tests liés ; corriger une erreur, ne jamais la contourner.
-  Les fichiers générés (`pnpm-lock.yaml`, migrations `packages/db/drizzle/`,
-  `packages/api-client` généré, `packages/fixtures/generated/`) ne s'éditent jamais à la main :
-  passer par leur commande.
-- Décisions d'architecture notables : un ADR court dans `docs/adr/` (procédure
-  `.agents/skills/write-adr/SKILL.md`).
 
 ## Procédures partagées (`.agents/skills/*/SKILL.md`)
-`phase` (lancée par le développeur seulement), `preflight`, `relecture`, `eval`, `write-adr`.
-Elles citent des sous-agents de Claude Code : un autre agent fait ces étapes lui-même.
+Skills Spec Kit `speckit-*` (générés par `specify`) ; procédures maison `preflight`,
+`relecture`, `eval`, `graphify`. Les procédures maison citent des sous-agents de Claude Code :
+un autre agent fait ces étapes lui-même.
 
 ## Outils recommandés (serveurs MCP)
-- **Context7** : avant d'utiliser l'API d'une librairie (Expo, React Native, Next.js, NestJS,
-  LangGraph.js, LangChain.js, Drizzle, MCP SDK, Langfuse…), consulte sa documentation à jour
-  via Context7 plutôt que ta mémoire : ces librairies évoluent vite.
+- **Context7** : avant d'utiliser l'API d'une librairie ou d'un service (Expo, React Native,
+  Next.js, NestJS, LangGraph.js, LangChain.js, Drizzle, MCP SDK, Kafka, AWS SDK, Bedrock,
+  AgentCore, CDK…), consulte sa documentation à jour via Context7 plutôt que ta mémoire.
 - **Playwright** : vérifier un écran web dans un vrai navigateur (ne remplace pas les tests e2e).
 - **Graphify** : pour une question d'architecture ou de dépendances, lis d'abord
   `graphify-out/GRAPH_REPORT.md` ou lance `graphify query "…"` (skill `graphify`).
 Où les déclarer : `docs/agents-ia.md`.
 
-## Définition de « fini »
-lint + typecheck + tests + evals verts (sur le profil `free` au minimum), traces visibles dans
-Langfuse avec le bon tag fournisseur, README de la phase à jour, critères d'acceptation cochés.
-
 ## Erreurs fréquentes
 - Postgres natif déjà sur 5432 : le Postgres de Docker écoute sur `HOTELIA_PG_PORT` (5433 sur le
   Mac du développeur).
 - NestJS + esbuild : pas de métadonnées de décorateurs, donc `@Inject(...)` explicite ; jamais la
-  commande `tsx` pour lancer l'API.
+  commande `tsx` pour lancer un service.
 - Playwright : titres de tests uniques (deux comptes `staff`, Léa et Nadia : inclure le nom).
-- Regex Unicode : garder les échappements (`̀-ͯ`), jamais les caractères combinants
+- Regex Unicode : garder les échappements (`\u0300-\u036f`), jamais les caractères combinants
   collés dans le source.
 - faker peut tirer des noms de vraies marques (Hilton, Hyatt) : passer par `randomName` et
   `REAL_HOTEL_BRANDS` (`packages/fixtures/src/brand-guard.ts`).
-- `gemini-3.8-flash` : 20 requêtes/jour, réservé à la vision ; ne jamais le consommer en tests.
+- Bedrock : un identifiant de modèle ou un profil d'inférence peut ne pas exister en
+  `eu-central-1` ; vérifier dans la console ou avec `pnpm llm:check` avant de l'ajouter à la
+  config, jamais en dur dans le code.
+- Session AWS expirée (`ExpiredToken`) : le développeur relance `aws sso login` ; un agent ne
+  touche jamais aux identifiants.
