@@ -296,6 +296,8 @@ Elles citent des sous-agents de Claude Code : un autre agent fait ces étapes lu
   LangGraph.js, LangChain.js, Drizzle, MCP SDK, Langfuse…), consulte sa documentation à jour
   via Context7 plutôt que ta mémoire : ces librairies évoluent vite.
 - **Playwright** : vérifier un écran web dans un vrai navigateur (ne remplace pas les tests e2e).
+- **Graphify** : pour une question d'architecture ou de dépendances, lis d'abord
+  `graphify-out/GRAPH_REPORT.md` ou lance `graphify query "…"` (skill `graphify`).
 Où les déclarer : `docs/agents-ia.md`.
 
 ## Définition de « fini »

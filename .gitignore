@@ -61,3 +61,8 @@ next-env.d.ts
 
 # Playwright MCP screenshots (ui-checker)
 .playwright-mcp/
+
+# Graphify (graphify update .) : seuls le graphe et son rapport sont versionnés
+graphify-out/*
+!graphify-out/graph.json
+!graphify-out/GRAPH_REPORT.md

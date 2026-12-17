@@ -14,6 +14,7 @@ chaque outil le 25 novembre 2026 ; ces outils évoluent vite, revérifier en cas
 | `.agents/skills/*/SKILL.md` | procédures `phase`, `preflight`, `relecture`, `eval`, `write-adr` | Codex, Antigravity, Vibe (dossier de confiance) ; Claude Code via le lien `.claude/skills` |
 | `.agents/rules/hotelia.md` | rappel toujours actif qui renvoie à `AGENTS.md` | Antigravity |
 | `lefthook.yml` | pre-commit : Prettier, ESLint, typecheck, refus d'un `.env` ou d'une clé d'API, taille de `AGENTS.md` | tout le monde (installé par `pnpm install`) |
+| `.agents/skills/graphify/`, `graphify-out/` | skill et graphe du code (Graphify) | tous les agents |
 
 - **Taille de `AGENTS.md`** : Antigravity tronque un fichier de règles au-delà de 24 000 octets et
   Codex lit 32 Kio par défaut. Le pre-commit refuse un `AGENTS.md` de plus de 24 000 octets : les
@@ -22,6 +23,31 @@ chaque outil le 25 novembre 2026 ; ces outils évoluent vite, revérifier en cas
   des commandes `!` que seul Claude Code exécute. Un autre agent fait ces étapes lui-même.
 - **Le pre-commit ne remplace pas les réglages ci-dessous** : il vérifie un commit, il n'empêche pas
   un agent de commiter. C'est la configuration de chaque outil qui l'en empêche.
+
+## Graphify : graphe du code
+Installé le 27 novembre 2026 (graphify 0.9.121, https://docs.graphify.com). Il transforme le code en
+graphe (fonctions, imports, appels, communautés) pour que l'agent trouve les bons fichiers sans tout
+relire.
+- **Installer la CLI** (une fois par machine) : `uv tool install graphifyy` (deux « y » : les autres
+  paquets `graphify*` de PyPI n'ont rien à voir). Mise à jour : `uv tool upgrade graphifyy`, puis
+  `graphify install --platform agents --project` pour rafraîchir le skill.
+- **Skill** : `.agents/skills/graphify/` (fichier tiers régénéré par la commande ci-dessus, ne pas
+  le retoucher à la main), vu par tous les agents.
+- **Graphe** : `graphify update .` construit le graphe du **code seul** (tree-sitter, sans LLM, sans
+  clé, sans réseau, environ 5 s). Le hook `post-commit` de lefthook le relance après chaque commit ;
+  `graphify-out/` reste alors modifié et part avec le commit suivant. Seuls `graph.json` et
+  `GRAPH_REPORT.md` sont versionnés ; `graph.html` (vue interactive) et le cache restent locaux.
+- **Interroger** : `graphify query "…"`, `graphify explain "PassageStore"`, `graphify path "A" "B"`.
+- **Pas de passage LLM** sur `docs/` et les PDF (choix du 27 novembre 2026) : `/graphify .` dans un
+  assistant le ferait avec le modèle de cet assistant, ou avec Gemini si `GEMINI_API_KEY` ou
+  `GOOGLE_API_KEY` est exporté dans le terminal (quota du projet consommé). Garder
+  `GRAPHIFY_BACKEND=none` pour les commandes lancées à la main.
+- **Non installés volontairement** : `graphify hook install` (il écrirait dans `.git/hooks`, géré par
+  lefthook), `graphify claude install` (hooks `PreToolUse` dans `.claude/settings.json` et section
+  dans `CLAUDE.md`), la section `AGENTS.md` de `--platform codex` (elle ferait dépasser la limite de
+  24 000 octets : une ligne écrite à la main la remplace).
+- **Fichiers ignorés par Graphify** : `.gitignore` est respecté, `.env` et `.envrc` ne sont jamais
+  lus, `node_modules` et les dossiers de build sont exclus.
 
 ## Codex (CLI)
 - **Lancer** : `codex` à la racine du dépôt.

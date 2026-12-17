@@ -18,3 +18,10 @@ pre-commit:
     - name: typecheck
       glob: '*.{ts,tsx,mts,cts}'
       run: pnpm typecheck
+
+post-commit:
+  jobs:
+    - name: graphify
+      # Code-only graph refresh (AST, no LLM, a few seconds): graphify-out/ is then left modified,
+      # to commit with the next change. Skipped where graphify is not installed (CI, other clones).
+      run: command -v graphify >/dev/null 2>&1 && GRAPHIFY_BACKEND=none graphify update . >/dev/null 2>&1 || true
