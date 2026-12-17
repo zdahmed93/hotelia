@@ -57,9 +57,10 @@ Points pratiques qui en découlent :
 - **Un agent ne lit ni ne modifie jamais `.env`** (ni ses variantes) : `.env.example` documente
   les variables. Un seul `.env`, à la racine, chargé explicitement par chaque app ou service
   (`dotenv-cli`, `loadEnvConfig`, `app.config` pour Expo) ; pas de commentaire en fin de ligne.
-  Accès AWS en local par profil IAM Identity Center (`AWS_PROFILE`, `aws sso login`), jamais de
-  clé longue durée ; en ligne, AWS Secrets Manager. Le pre-commit (lefthook) refuse un `.env` ou
-  une clé d'API indexés.
+  Accès AWS en local par l'utilisateur IAM du développeur et `aws login` (profil `hotelia`,
+  `AWS_PROFILE=hotelia`), jamais de clé longue durée ; en ligne, AWS Secrets Manager. Jamais
+  AWS Organizations ni IAM Identity Center (passage au payant sans retour). Le pre-commit
+  (lefthook) refuse un `.env` ou une clé d'API indexés.
 - Les fichiers générés (`pnpm-lock.yaml`, migrations `drizzle/`, client d'API généré,
   `packages/fixtures/generated/`, `.specify/` hors constitution, skills `speckit-*`) ne
   s'éditent jamais à la main : passer par leur commande.
@@ -190,8 +191,8 @@ Le limiteur de débit et les quotas vivent dans le service `llm-gateway`. Au dé
 ## Commandes
 - `pnpm i` — installer
 - `docker compose up -d` — Postgres, Kafka, Qdrant, Mailpit
-- `aws sso login` (dans ton terminal, par le développeur) — session AWS pour appeler Bedrock en
-  développement ; les tests et la CI n'en ont pas besoin
+- `aws login --profile hotelia` (dans son terminal, par le développeur) — session AWS pour
+  appeler Bedrock en développement ; les tests et la CI n'en ont pas besoin
 - `pnpm db:migrate` / `pnpm db:seed` — appliquer les migrations / créer les 12 hôtels fictifs
   et les 5 comptes de démo (Léa et Nadia en `staff`, Marc, Sophie, admin ; mot de passe
   `DEMO_PASSWORD`) ; `pnpm db:generate` après un changement de schéma ; `pnpm db:studio`.
@@ -277,5 +278,6 @@ Où les déclarer : `docs/agents-ia.md`.
 - Bedrock : un identifiant de modèle ou un profil d'inférence peut ne pas exister en
   `eu-central-1` ; vérifier dans la console ou avec `pnpm llm:check` avant de l'ajouter à la
   config, jamais en dur dans le code.
-- Session AWS expirée (`ExpiredToken`) : le développeur relance `aws sso login` ; un agent ne
+- Session AWS expirée (`ExpiredToken`) : le développeur relance `aws login --profile hotelia` ;
+  un agent ne
   touche jamais aux identifiants.

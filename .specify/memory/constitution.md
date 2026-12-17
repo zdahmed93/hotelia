@@ -111,8 +111,11 @@ non fiable.
   Tout appel à l'IA passe par la `gateway`.
 - Toute logique métier est côté serveur ; le web et le mobile affichent et saisissent.
 - Secrets : variables d'environnement en local (un seul `.env` à la racine, jamais commité),
-  AWS Secrets Manager en ligne. Accès AWS par profil IAM Identity Center (identifiants
-  temporaires), jamais de clé longue durée.
+  AWS Secrets Manager en ligne. Accès AWS en local par un utilisateur IAM avec MFA et
+  `aws login` (identifiants temporaires renouvelés automatiquement, profil `hotelia`), jamais
+  de clé longue durée ni le compte root au quotidien. Ni AWS Organizations ni IAM Identity
+  Center tant que le compte est sur le free plan (leur activation le fait passer au payant,
+  sans retour possible).
 - Un agent de code ne lit ni ne modifie jamais `.env` ni ses variantes ; `.env.example`
   documente les variables.
 
@@ -219,5 +222,8 @@ Justification : la démo se fait sur un iPhone avec Expo Go, sans compte Apple p
   `eu-central-1` ; déploiement de la démo sur des services AWS gérés, assumé payant au-delà des
   crédits. Remplace la règle « gratuit d'abord » et l'approche multi-fournisseur (ancien ADR
   0001), jugées moins démonstratives qu'une architecture AWS complète.
+- **1.0.1 (2026-12-17)** : correctif du principe VIII. L'accès par IAM Identity Center exigeait
+  de créer une organisation AWS, ce qui fait passer un compte du free plan au payant sans retour
+  possible ; remplacé par un utilisateur IAM avec MFA et `aws login` (identifiants temporaires).
 
-**Version** : 1.0.0 | **Ratifiée** : 2026-12-17 | **Dernier amendement** : 2026-12-17
+**Version** : 1.0.1 | **Ratifiée** : 2026-12-17 | **Dernier amendement** : 2026-12-17

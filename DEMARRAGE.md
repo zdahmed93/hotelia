@@ -39,9 +39,15 @@ Sur ton **iPhone** : installe **Expo Go** depuis l'App Store (https://expo.dev/g
    fonctionnalité qui appelle Bedrock** (la spec 001), pour ne pas faire courir trop tôt les
    6 mois de crédits. Le jour même :
    - choisis l'offre **Free** et la région **Europe (Francfort) `eu-central-1`** ;
-   - crée une **alerte de budget** (AWS Budgets, par exemple 20 $ et 50 $) ;
-   - active **IAM Identity Center**, crée ton utilisateur (n'utilise plus le compte root), puis
-     sur le Mac : `aws configure sso` (profil `hotelia`) et `aws sso login --profile hotelia` ;
+   - crée des **alertes de budget** (AWS Budgets, par exemple 5 $, 20 $ et 50 $, par e-mail) ;
+   - active la **MFA du compte root**, puis ne t'en sers plus au quotidien ;
+   - crée **ton utilisateur IAM** (IAM → Users) avec MFA et accès console ; politiques
+     `AdministratorAccess` (à restreindre plus tard) et `SignInLocalDevelopmentAccess` ;
+   - sur le Mac (AWS CLI 2.32 ou plus) : `aws login --profile hotelia`, qui ouvre ta session
+     console et donne à la CLI des identifiants temporaires renouvelés automatiquement ; garde ce
+     profil à part de tes autres profils AWS ;
+   - **n'active jamais AWS Organizations ni IAM Identity Center** tant que le compte est sur le
+     free plan : leur activation le fait passer au payant, sans retour possible ;
    - dans la console Bedrock, ouvre le catalogue de modèles et remplis le **formulaire de cas
      d'usage Anthropic** ; vérifie que Claude, les embeddings et Rerank répondent (sinon : modèles
      Amazon Nova / Titan, voir `docs/COUTS.md`).
@@ -180,7 +186,7 @@ Sous-agents : `llm-platform-engineer` · `mobile-expo-specialist` · `eval-desig
 
 | Symptôme | Cause probable | Solution |
 |---|---|---|
-| `ExpiredToken` / `UnrecognizedClientException` | session AWS expirée ou absente | `aws sso login --profile hotelia` |
+| `ExpiredToken` / `UnrecognizedClientException` | session AWS expirée ou absente | `aws login --profile hotelia` |
 | `AccessDeniedException` sur un modèle | modèle non activé ou indisponible sur le compte | console Bedrock → catalogue de modèles ; sinon autre modèle (`docs/COUTS.md`) |
 | `ThrottlingException` | limite de débit Bedrock | attendre ; la bascule doit prendre le relais ; vérifier `pnpm llm:check` |
 | L'app Expo refuse de s'ouvrir sur l'iPhone | SDK du projet ≠ version d'Expo Go | demander à `mobile-expo-specialist` d'aligner la version de SDK |

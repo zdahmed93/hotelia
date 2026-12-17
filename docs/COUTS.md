@@ -17,8 +17,23 @@ ci-dessous sont des **ordres de grandeur**, à remplacer par les coûts mesurés
   Marketplace et des critères propres à chaque modèle ; des comptes neufs ont été bloqués. Si
   c'est le cas, utiliser les modèles Amazon (Nova, Titan) ou passer à l'offre payante (les
   crédits restants continuent de s'appliquer).
-- Dès la création : **alerte de budget** (AWS Budgets, par exemple 20 $ et 50 $), accès par IAM
-  Identity Center (`aws configure sso`), jamais le compte root ni de clé longue durée.
+- **Plafond** : tant que le compte reste sur le free plan, AWS ne débite jamais la carte
+  bancaire (elle ne sert qu'au passage au payant) ; la dépense s'arrête aux crédits. C'est le
+  meilleur plafond possible : ne pas le perdre par accident.
+- **Passage automatique et définitif au payant** : rejoindre ou créer une organisation (AWS
+  Organizations, donc aussi activer IAM Identity Center pour accéder au compte), monter une
+  landing zone Control Tower, rejoindre l'AWS Partner Network, etc. **Ne jamais le faire** tant
+  que le free plan suffit.
+- Dès la création : **alertes de budget** (AWS Budgets, par exemple 5 $, 20 $ et 50 $, par
+  e-mail) ; MFA sur le compte root, puis un utilisateur IAM avec MFA pour le quotidien ; accès
+  en ligne de commande par `aws login --profile hotelia` (identifiants temporaires), jamais de
+  clé longue durée.
+- **Si un jour le compte passe au payant** (par exemple pour un service absent du free plan) :
+  fixer tout de suite une **limite de dépense mensuelle** (à partir de 20 $) ; une fois atteinte,
+  AWS met le projet en pause et arrête ses ressources jusqu'au mois suivant.
+- Sources : [plans de l'offre gratuite](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html),
+  [instances d'IAM Identity Center](https://docs.aws.amazon.com/singlesignon/latest/userguide/account-instances-identity-center.html),
+  [`aws login`](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html).
 
 ## Ce qui consomme des crédits
 
