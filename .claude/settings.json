@@ -37,6 +37,7 @@
       "Edit(./**/.env.backup)",
       "Edit(./pnpm-lock.yaml)",
       "Edit(./packages/db/drizzle/**)",
+      "Edit(./services/*/drizzle/**)",
       "Edit(./packages/api-client/openapi.json)",
       "Edit(./packages/api-client/src/generated/**)",
       "Edit(./packages/fixtures/generated/**)",

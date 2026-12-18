@@ -14,9 +14,13 @@ BEGIN
     'insights', 'distribution', 'approvals', 'orchestrator'
   ]
   LOOP
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'svc_' || svc) THEN
+    -- Roles are global to the server: two databases set up at the same time (parallel test runs)
+    -- may race to create the same role.
+    BEGIN
       EXECUTE format('CREATE ROLE %I LOGIN PASSWORD %L', 'svc_' || svc, 'svc_' || svc);
-    END IF;
+    EXCEPTION WHEN duplicate_object OR unique_violation THEN
+      NULL;
+    END;
     EXECUTE format('CREATE SCHEMA IF NOT EXISTS %I AUTHORIZATION %I', svc, 'svc_' || svc);
     EXECUTE format('ALTER SCHEMA %I OWNER TO %I', svc, 'svc_' || svc);
     -- No access to the public schema, nor to any other service schema.
